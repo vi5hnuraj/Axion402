@@ -7,6 +7,8 @@ import { createIssuer } from './issuer';
 import type { Issuer } from './issuer/types';
 import { OrderService, type HoldWriter } from './orders';
 import { UniswapClient } from './uniswap';
+import { EnsHoldWriter } from './hold';
+import { hardhat, sepolia } from 'viem/chains';
 
 export interface AppContext {
   cfg: Config;
@@ -41,6 +43,7 @@ export async function buildContext(cfg: Config, over: ContextOverrides = {}): Pr
       : cfg.ESCROW_ADDRESS && cfg.OPERATOR_PRIVATE_KEY && cfg.SEPOLIA_RPC_URL
         ? new ViemChain({
             rpcUrl: cfg.SEPOLIA_RPC_URL,
+            chain: cfg.CHAIN_ID === hardhat.id ? hardhat : sepolia,
             escrow: cfg.ESCROW_ADDRESS,
             usdc: cfg.USDC_ADDRESS,
             operatorKey: cfg.OPERATOR_PRIVATE_KEY,
@@ -49,7 +52,16 @@ export async function buildContext(cfg: Config, over: ContextOverrides = {}): Pr
           })
         : null;
   const issuer = over.issuer ?? createIssuer(cfg, db);
-  const holdWriter = over.holdWriter ?? null;
+  const holdWriter =
+    over.holdWriter !== undefined
+      ? over.holdWriter
+      : cfg.HOLD_ENABLED && cfg.OPERATOR_PRIVATE_KEY && cfg.SEPOLIA_RPC_URL && cfg.CHAIN_ID === sepolia.id
+        ? new EnsHoldWriter({
+            rpcUrl: cfg.SEPOLIA_RPC_URL,
+            privateKey: cfg.OPERATOR_PRIVATE_KEY,
+            withLock: (fn) => withLease(db, 'operator', fn, { ttlMs: 30_000, waitMs: 8_000 }),
+          })
+        : null;
   const orders = new OrderService({
     db,
     ens,
