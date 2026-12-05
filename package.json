@@ -22,6 +22,7 @@
     "build": "npm run build -w web",
     "axion": "tsx sdk/src/cli.ts",
     "e2e:local": "npm run build -w evm && tsx scripts/e2e-local.ts",
+    "deploy:sepolia": "tsx scripts/deploy-params.ts && npm exec -w evm -- hardhat ignition deploy ignition/modules/AxionEscrow.ts --network sepolia --parameters ignition/parameters.sepolia.json --verify",
     "e2e": "tsx scripts/e2e.ts",
     "soak": "tsx scripts/soak.ts",
     "ens": "tsx scripts/ens-setup.ts",
