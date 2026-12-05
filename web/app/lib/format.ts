@@ -24,6 +24,13 @@ export function timeAgo(ms: number, now = Date.now()): string {
   return new Date(ms).toLocaleDateString();
 }
 
+/** A readable name for the card issuer adapter the server runs. */
+export function issuerLabel(name: string | null): string {
+  if (name === 'lithic-sandbox') return 'the Lithic sandbox';
+  if (name === 'test') return 'the built-in simulated issuer';
+  return name ?? 'the card issuer';
+}
+
 /** True for strings shaped like an ENS name, such as "shopper.alice.eth". */
 export function looksLikeEnsName(value: string | null | undefined): value is string {
   return typeof value === 'string' && /^[^\s/:@]+\.[a-z0-9-]+$/i.test(value);

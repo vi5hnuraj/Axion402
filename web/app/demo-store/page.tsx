@@ -4,6 +4,7 @@ import { SHOP_PRODUCTS, formatUsd } from '@axion402/core';
 import CheckoutForm from '@/app/components/CheckoutForm';
 import ReceiptsFeed from '@/app/components/ReceiptsFeed';
 import { getDeployment } from '@/app/lib/deployment';
+import { issuerLabel } from '@/app/lib/format';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Demo shop' };
@@ -21,7 +22,7 @@ export default async function DemoStore() {
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-3xl font-bold tracking-tight">Demo shop</h1>
         <span className="rounded-full border border-amber-700/60 bg-amber-950/40 px-3 py-0.5 text-xs text-amber-200">
-          Charges through {d.issuer ?? 'the issuer'}{d.testMode ? ', test mode' : ''}
+          Charges through {issuerLabel(d.issuer)}{d.testMode ? ' · test cards' : ''}
         </span>
       </div>
       <p className="mt-3 max-w-2xl text-zinc-300">
@@ -66,8 +67,8 @@ npm run axion -- checkout <order-id> ${checkoutUrl} field-notebook`}</code></pre
         <div className="panel p-5">
           <h2 className="font-semibold">Pay by hand</h2>
           <p className="mt-2 text-sm muted">
-            Paste a test card from <code>npm run axion -- card &lt;order-id&gt;</code>. This shop charges only through the
-            issuer’s sandbox, and it keeps the last four digits only. Do not enter a real card.
+            Paste a test card from <code>npm run axion -- card &lt;order-id&gt;</code>. This shop charges only through{' '}
+            {issuerLabel(d.issuer)}, and it keeps the last four digits only. Do not enter a real card.
           </p>
           <CheckoutForm products={products} />
         </div>

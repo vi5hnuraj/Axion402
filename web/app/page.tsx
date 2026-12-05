@@ -2,7 +2,7 @@ import Link from 'next/link';
 import HeroCard, { type HeroAction } from '@/app/components/HeroCard';
 import MarketingPage from '@/app/components/MarketingPage';
 import { getDeployment } from '@/app/lib/deployment';
-import { ENS_APP_URL, REPO_URL, explorerFor, shortHex } from '@/app/lib/format';
+import { ENS_APP_URL, REPO_URL, explorerFor, issuerLabel, shortHex } from '@/app/lib/format';
 
 export const dynamic = 'force-dynamic';
 
@@ -52,7 +52,7 @@ export default async function Home() {
         actions={actions}
       >
         <p className="mt-6 max-w-2xl text-sm text-amber-200/90">
-          Test cards only. Cards come from {d.issuer === 'lithic-sandbox' ? 'the Lithic sandbox' : 'a simulated issuer'} and
+          Test cards only. Cards come from {issuerLabel(d.issuer)} and
           cannot be spent at real merchants. The issuer sits behind an adapter, which is where a real card program
           would plug in.
         </p>
@@ -110,7 +110,9 @@ export default async function Home() {
             <dt className="muted">Payment token</dt>
             <dd className="font-mono">{d.usdc ? shortHex(d.usdc) : '—'} <span className="font-sans muted">(USDC)</span></dd>
             <dt className="muted">Card issuer</dt>
-            <dd>{d.issuer} {d.testMode && <span className="muted">(test mode)</span>}</dd>
+            <dd>
+              {issuerLabel(d.issuer).replace(/^the /, '')} {d.testMode && <span className="muted">(test cards)</span>}
+            </dd>
             <dt className="muted">ETH → USDC swaps</dt>
             <dd>{d.swap ? 'on, through the Uniswap API' : 'off on this server'}</dd>
           </dl>
