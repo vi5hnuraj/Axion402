@@ -1,0 +1,127 @@
+import { z } from 'zod';
+import type { Address, Hex } from 'viem';
+import type { OrderPhase, Product } from './phases';
+import type { PolicyOutcome, PolicyRule } from './policy';
+
+const hex32 = z.string().regex(/^0x[0-9a-fA-F]{64}$/, 'expected 32-byte hex');
+const hexSig = z.string().regex(/^0x[0-9a-fA-F]+$/, 'expected hex');
+
+// ---- Request bodies ----
+
+export const CreateOrderBody = z.object({
+  amount_usd: z.string().max(16),
+  product: z.enum(['card', 'voucher']).default('card'),
+  sku: z.string().max(64).optional(),
+  /** Host of the shop the card is for, e.g. "axion402.vercel.app". The SDK only sends the card there. */
+  merchant: z.string().max(253).optional(),
+  note: z.string().max(280).optional(),
+});
+export type CreateOrderBody = z.infer<typeof CreateOrderBody>;
+
+export const ConfirmBody = z.object({
+  tx_hash: hex32.optional(),
+});
+export type ConfirmBody = z.infer<typeof ConfirmBody>;
+
+export const ApprovalBody = z.object({
+  decision: z.enum(['approve', 'reject']),
+  timestamp: z.number().int(),
+  signature: hexSig,
+});
+export type ApprovalBody = z.infer<typeof ApprovalBody>;
+
+export const SwapPrepareBody = z.object({
+  /** USDC wanted, in base units (6 decimals). */
+  amount_units: z.string().regex(/^\d{1,18}$/),
+});
+export type SwapPrepareBody = z.infer<typeof SwapPrepareBody>;
+
+export const ShopCheckoutBody = z.object({
+  sku: z.string().max(64),
+  pan: z.string().regex(/^\d{12,19}$/),
+  cvv: z.string().regex(/^\d{3,4}$/),
+  exp_month: z.number().int().min(1).max(12),
+  exp_year: z.number().int().min(2024).max(2100),
+  buyer: z.string().max(255).optional(),
+});
+export type ShopCheckoutBody = z.infer<typeof ShopCheckoutBody>;
+
+// ---- Responses ----
+
+export interface PaymentInstructions {
+  chain_id: number;
+  escrow: Address;
+  token: Address;
+  /** USDC base units, decimal string. */
+  amount: string;
+  /** Unix seconds after which the escrow refuses this quote. */
+  expiry: number;
+  signature: Hex;
+  function: 'pay(bytes32,uint256,uint256,bytes)';
+}
+
+export interface MaskedCard {
+  last4: string;
+  brand: string;
+  exp_month: number;
+  exp_year: number;
+  issuer: string;
+  /** True for sandbox or simulated cards. Always true in this build. */
+  test_mode: boolean;
+}
+
+export interface CardDetails extends MaskedCard {
+  pan: string;
+  cvv: string;
+}
+
+export interface DecisionView {
+  decision: PolicyOutcome;
+  rule: PolicyRule;
+  reason: string;
+  block_number: string | null;
+}
+
+export interface OrderView {
+  order_id: Hex;
+  agent: string;
+  product: Product;
+  sku: string | null;
+  merchant: string | null;
+  amount_usd: string;
+  phase: OrderPhase;
+  payment: PaymentInstructions | null;
+  card: MaskedCard | null;
+  tx: { pay: Hex | null; settle: Hex | null; refund: Hex | null };
+  error: string | null;
+  decision: DecisionView | null;
+  created_at: number;
+  updated_at: number;
+}
+
+export interface BudgetView {
+  agent: string;
+  address: Address;
+  status: string;
+  hold: string | null;
+  card_cap_usd: string;
+  daily_cap_usd: string;
+  approve_above_usd: string | null;
+  spent_24h_usd: string;
+  remaining_24h_usd: string;
+  block_number: string | null;
+}
+
+export interface SwapPrepareView {
+  tx: { to: Address; data: Hex; value: string; chain_id: number; gas_limit: string | null };
+  quote: { amount_in_wei: string; amount_out_units: string; route: string };
+}
+
+export interface ShopCheckoutView {
+  approved: boolean;
+  reason: string;
+  sku: string;
+  amount_usd: string;
+  issuer: string;
+  test_mode: boolean;
+}
