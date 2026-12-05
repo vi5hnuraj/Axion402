@@ -24,6 +24,14 @@ dist/
 evm/out/
 evm/cache/
 evm/broadcast/
+evm/artifacts/
+evm/types/
+evm/ignition/deployments/chain-31337/
+
+# TypeScript and Next.js generated files
+*.tsbuildinfo
+web/next-env.d.ts
+.vercel/
 
 # Logs and secrets
 *.log
