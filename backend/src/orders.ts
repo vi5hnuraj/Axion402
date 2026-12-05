@@ -585,6 +585,8 @@ export class OrderService {
     if (o.phase !== 'paid') return;
 
     if (onchain.state === ESCROW_STATE.Refunded) {
+      // The money went back (by us, or by the payer after the delay), so no card may stay usable.
+      if (o.card_token) await this.d.issuer.closeCard(o.card_token).catch(() => undefined);
       await this.transition(o.id, ['paid'], 'refunded', { error: o.error ?? 'refunded_on_chain' });
       return;
     }

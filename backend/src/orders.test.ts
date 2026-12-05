@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { approvalMessage, quoteTypedData, type OrderView, type RawRecords } from '@axion402/core';
+import { approvalMessage, ESCROW_STATE, quoteTypedData, type OrderView, type RawRecords } from '@axion402/core';
 import { recoverTypedDataAddress, type Hex } from 'viem';
 import { generatePrivateKey, privateKeyToAccount, type PrivateKeyAccount } from 'viem/accounts';
 import { loadConfig } from './config';
@@ -214,6 +214,30 @@ describe('orders', () => {
     const r = await t.call('POST', `/v1/orders/${created.order_id}/confirm`, {});
     expect(r.body.phase).toBe('refunded');
     expect(r.body.error).toBe('issuer_failed');
+  });
+
+  it('closes an issued card when the payer refunds before settlement', async () => {
+    const t = await setup();
+    const created = (await t.order('12.00')).body as OrderView;
+    await t.pay(created);
+    t.chain.failNextSend = true; // the settle transaction fails to send, so the card exists unsettled
+    await t.call('POST', `/v1/orders/${created.order_id}/confirm`, {});
+    const token = (await t.db.execute({ sql: 'SELECT card_token FROM orders WHERE id = ?', args: [created.order_id] })).rows[0]!
+      .card_token as string;
+    expect(token).toBeTruthy();
+    t.chain.setState(created.order_id, ESCROW_STATE.Refunded); // as if the payer pulled it back after 30 minutes
+    const r = await t.call('POST', `/v1/orders/${created.order_id}/confirm`, {});
+    expect(r.body.phase).toBe('refunded');
+    const details = await t.ctx.issuer.getCardDetails(token);
+    const charge = await t.ctx.issuer.simulateCharge({
+      pan: details.pan,
+      cvv: details.cvv,
+      expMonth: details.exp_month,
+      expYear: details.exp_year,
+      amountCents: 100,
+      descriptor: 'test',
+    });
+    expect(charge).toEqual({ approved: false, reason: 'card_closed' });
   });
 
   it('expires an order nobody paid', async () => {
