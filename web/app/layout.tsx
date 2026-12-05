@@ -1,9 +1,11 @@
 import './globals.css';
 import { Metadata } from 'next';
+import SiteHeader from '@/app/components/SiteHeader';
 
 export const metadata: Metadata = {
-  title: 'Axion402 — EVM-native prepaid cards & vouchers',
-  description: 'Issue prepaid Visa cards and Web2 gift vouchers on Ethereum Sepolia',
+  title: { default: 'Axion402: single-use cards for AI agents', template: '%s · Axion402' },
+  description:
+    'An AI agent pays in crypto and gets a single-use test card for one exact purchase, within limits its owner sets in ENS.',
 };
 
 export default function RootLayout({
@@ -13,7 +15,17 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body className="flex min-h-screen flex-col">
+        <SiteHeader />
+        <div className="flex-1">{children}</div>
+        <footer className="border-t border-[var(--line)]">
+          <div className="mx-auto max-w-5xl px-6 py-6 text-xs muted">
+            Built during ETHGlobal Agentic Markets. Cards are sandbox test cards and cannot be spent at real merchants.
+            The idea of an agent paying crypto for a single-use card comes from Cards402; this is a separate,
+            from-scratch implementation.
+          </div>
+        </footer>
+      </body>
     </html>
   );
 }
