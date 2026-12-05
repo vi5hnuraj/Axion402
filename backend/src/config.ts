@@ -1,0 +1,56 @@
+import { z } from 'zod';
+import { SEPOLIA_CHAIN_ID, SEPOLIA_USDC } from '@axion402/core';
+import { getAddress, type Address, type Hex } from 'viem';
+
+const address = z
+  .string()
+  .regex(/^0x[0-9a-fA-F]{40}$/, 'expected an address')
+  .transform((v) => getAddress(v) as Address);
+const privateKey = z
+  .string()
+  .regex(/^0x[0-9a-fA-F]{64}$/, 'expected a 32-byte hex private key')
+  .transform((v) => v as Hex);
+const flag = z
+  .string()
+  .optional()
+  .transform((v) => v === '1' || v === 'true');
+const optional = <T extends z.ZodTypeAny>(schema: T) =>
+  z.preprocess((v) => (v === '' ? undefined : v), schema.optional());
+
+const Schema = z.object({
+  DATABASE_URL: z.string().default('file:.data/axion.db'),
+  DATABASE_AUTH_TOKEN: optional(z.string()),
+  SEPOLIA_RPC_URL: optional(z.string().url()),
+  CHAIN_ID: z.coerce.number().int().default(SEPOLIA_CHAIN_ID),
+  ESCROW_ADDRESS: optional(address),
+  USDC_ADDRESS: optional(address).transform((v) => v ?? (SEPOLIA_USDC as Address)),
+  OPERATOR_PRIVATE_KEY: optional(privateKey),
+  SERVICE_ENS_NAME: z.string().default('axion402.local'),
+  PUBLIC_BASE_URL: optional(z.string().url()),
+  ISSUER: z.enum(['test', 'lithic']).default('test'),
+  LITHIC_API_KEY: optional(z.string()),
+  LITHIC_BASE_URL: z.string().url().default('https://sandbox.lithic.com/v1'),
+  UNISWAP_API_KEY: optional(z.string()),
+  UNISWAP_API_URL: z.string().url().default('https://trade-api.gateway.uniswap.org/v1'),
+  CONFIRMATIONS: z.coerce.number().int().min(0).max(12).default(1),
+  CRON_SECRET: optional(z.string()),
+  HOLD_ENABLED: flag,
+});
+
+export type Config = z.infer<typeof Schema>;
+
+export function loadConfig(env: Record<string, string | undefined> = process.env): Config {
+  const parsed = Schema.safeParse(env);
+  if (!parsed.success) {
+    const issues = parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ');
+    throw new Error(`Invalid server configuration: ${issues}`);
+  }
+  const cfg = parsed.data;
+  if (env.VERCEL && cfg.DATABASE_URL.startsWith('file:')) {
+    throw new Error('DATABASE_URL must point at Turso (libsql://...) on Vercel; a local file would be lost between requests');
+  }
+  if (cfg.ISSUER === 'lithic' && !cfg.LITHIC_API_KEY) {
+    throw new Error('ISSUER=lithic needs LITHIC_API_KEY');
+  }
+  return cfg;
+}
