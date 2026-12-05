@@ -52,7 +52,7 @@ The service's own name holds `axion.api` (the API URL) and `axion.escrow` (the c
 | `evm/` | `AxionEscrow.sol` with 13 Hardhat tests and an Ignition deploy module |
 | `core/` | shared types: ENS record parsing, the policy function, request signing, the EIP-712 quote, API schemas, the escrow ABI |
 | `backend/` | the server library (no web framework): ENS reads, signed-request auth, the order lifecycle, chain client, issuers, the Uniswap proxy, the freeze role, the demo shop |
-| `web/` | Next.js app. `app/v1/[...path]` serves the agent API; `app/api/shop/*` is the demo shop; plus the pages |
+| `web/` | Next.js app. `app/v1/[...path]` serves the agent API; `app/api/shop/*` is the demo shop's checkout. Pages: the landing page, `/agents/<name>` (live ENS rules, budget, orders, decisions and approver sign-off) and `/demo-store` (products, checkout and live receipts) |
 | `sdk/` | agent wallet, signed client, escrow payer, swap, resumable purchase, checkout, the `axion` CLI and the MCP server |
 | `gates/` | one-off checks against Sepolia, Uniswap and Lithic |
 | `scripts/` | ENS setup, deploy parameters, the local and Sepolia end-to-end runs, the soak run |
@@ -90,6 +90,7 @@ npm run e2e:local    # real escrow on a Hardhat node + real server code + real S
    npm run ens -- service axion402.eth --api https://<your-app>.vercel.app --escrow 0x…
    npm run ens -- agent shopper.alice.eth --address <agent wallet> --card-cap 20 --daily-cap 50
    ```
+   Set `DEMO_AGENT_NAME=shopper.alice.eth` on Vercel so the landing page links to that agent's live page.
 5. Set up the agent:
    ```powershell
    npm run axion -- init
