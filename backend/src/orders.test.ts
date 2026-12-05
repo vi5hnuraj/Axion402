@@ -1,0 +1,293 @@
+import { describe, expect, it } from 'vitest';
+import { approvalMessage, quoteTypedData, type OrderView, type RawRecords } from '@axion402/core';
+import { recoverTypedDataAddress, type Hex } from 'viem';
+import { generatePrivateKey, privateKeyToAccount, type PrivateKeyAccount } from 'viem/accounts';
+import { loadConfig } from './config';
+import { buildContext } from './context';
+import { openDb } from './db';
+import type { Issuer } from './issuer/types';
+import { TestIssuer } from './issuer/test-issuer';
+import { createRouter } from './router';
+import { FakeChain, FakeEns, signedRequest } from './testing';
+
+const SERVICE = 'axion402.test';
+const AGENT = 'shopper.alice.eth';
+
+async function setup(opts: { records?: RawRecords; issuer?: (db: ReturnType<typeof openDb>) => Issuer; hold?: boolean } = {}) {
+  const operator = privateKeyToAccount(generatePrivateKey());
+  const agent = privateKeyToAccount(generatePrivateKey());
+  const owner = privateKeyToAccount(generatePrivateKey());
+  const db = openDb(':memory:');
+  const ens = new FakeEns();
+  ens.set('alice.eth', owner.address, {});
+  ens.set(AGENT, agent.address, { status: 'active', cardCap: '20', dailyCap: '50', ...opts.records });
+  const chain = new FakeChain(operator);
+  const clock = { offset: 0 };
+  const now = () => Date.now() + clock.offset;
+  chain.now = () => Math.floor(now() / 1000);
+  const holds: string[] = [];
+  const cfg = loadConfig({ SERVICE_ENS_NAME: SERVICE, DATABASE_URL: ':memory:', HOLD_ENABLED: opts.hold ? '1' : '' });
+  const ctx = await buildContext(cfg, {
+    db,
+    ens,
+    chain,
+    now,
+    issuer: opts.issuer ? opts.issuer(db) : undefined,
+    holdWriter: opts.hold
+      ? {
+          placeHold: async (name: string, reason: string) => {
+            holds.push(`${name}: ${reason}`);
+            return null;
+          },
+        }
+      : null,
+  });
+  const handle = createRouter(async () => ctx);
+
+  const call = async (
+    method: 'GET' | 'POST',
+    path: string,
+    body?: unknown,
+    o: { key?: string; as?: PrivateKeyAccount; agent?: string; timestamp?: number } = {},
+  ) => {
+    const req = await signedRequest(o.as ?? agent, {
+      service: SERVICE,
+      agent: o.agent ?? AGENT,
+      method,
+      path,
+      body,
+      idempotencyKey: o.key,
+      timestamp: o.timestamp,
+    });
+    const res = await handle(req);
+    return { status: res.status, body: (await res.json()) as any };
+  };
+
+  const order = (amount: string, key: string = crypto.randomUUID()) =>
+    call('POST', '/v1/orders', { amount_usd: amount, product: 'card', merchant: 'shop.test' }, { key });
+
+  const pay = (v: OrderView) =>
+    chain.pay(agent.address, v.order_id, BigInt(v.payment!.amount), BigInt(v.payment!.expiry), v.payment!.signature);
+
+  return { ctx, handle, call, order, pay, chain, ens, agent, operator, owner, clock, holds, db };
+}
+
+describe('orders', () => {
+  it('creates an order and answers 402 with a payable quote', async () => {
+    const t = await setup();
+    const r = await t.order('12.00');
+    expect(r.status).toBe(402);
+    const v = r.body as OrderView;
+    expect(v.phase).toBe('awaiting_payment');
+    expect(v.amount_usd).toBe('12.00');
+    expect(v.payment!.amount).toBe('12000000');
+    expect(v.decision?.rule).toBe('ok');
+    const signer = await recoverTypedDataAddress({
+      ...quoteTypedData(t.chain.chainId, t.chain.escrow, {
+        orderId: v.order_id,
+        payer: t.agent.address,
+        amount: 12_000_000n,
+        expiry: BigInt(v.payment!.expiry),
+      }),
+      signature: v.payment!.signature,
+    });
+    expect(signer).toBe(t.operator.address);
+  });
+
+  it('replays the same Idempotency-Key and rejects a different body', async () => {
+    const t = await setup();
+    const a = await t.order('12.00', 'key-1');
+    const b = await t.order('12.00', 'key-1');
+    expect(b.status).toBe(402);
+    expect(b.body.order_id).toBe(a.body.order_id);
+    const c = await t.order('13.00', 'key-1');
+    expect(c.status).toBe(409);
+    expect(c.body.error.code).toBe('idempotency_conflict');
+  });
+
+  it('requires an Idempotency-Key', async () => {
+    const t = await setup();
+    const r = await t.call('POST', '/v1/orders', { amount_usd: '5.00' });
+    expect(r.status).toBe(400);
+    expect(r.body.error.code).toBe('missing_idempotency_key');
+  });
+
+  it('refuses over the card cap and records why', async () => {
+    const t = await setup();
+    const r = await t.order('50.00');
+    expect(r.status).toBe(403);
+    expect(r.body.error.code).toBe('policy_blocked');
+    expect(r.body.error.rule).toBe('card_cap');
+    const res = await t.handle(new Request(`http://test.local/v1/agents/${AGENT}`));
+    const overview = (await res.json()) as any;
+    expect(overview.decisions[0].rule).toBe('card_cap');
+    expect(overview.decisions[0].block_number).toBe('1000');
+  });
+
+  it('counts open orders toward the daily cap', async () => {
+    const t = await setup({ records: { dailyCap: '20' } });
+    expect((await t.order('12.00')).status).toBe(402);
+    const r = await t.order('12.00');
+    expect(r.status).toBe(403);
+    expect(r.body.error.rule).toBe('daily_cap');
+  });
+
+  it('reports the live budget', async () => {
+    const t = await setup();
+    await t.order('12.00');
+    const r = await t.call('GET', '/v1/budget');
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ card_cap_usd: '20.00', daily_cap_usd: '50.00', spent_24h_usd: '12.00', remaining_24h_usd: '38.00' });
+  });
+
+  it('issues a card after payment and shows it only after settlement', async () => {
+    const t = await setup();
+    const created = (await t.order('12.00')).body as OrderView;
+    await t.pay(created);
+
+    let r = await t.call('POST', `/v1/orders/${created.order_id}/confirm`, {});
+    expect(r.status).toBe(200);
+    expect(r.body.phase).toBe('paid');
+    expect(r.body.card).toBeNull();
+    expect(r.body.tx.settle).toMatch(/^0x/);
+    expect((await t.call('GET', `/v1/orders/${created.order_id}/card`)).status).toBe(409);
+
+    t.chain.mine();
+    r = await t.call('POST', `/v1/orders/${created.order_id}/confirm`, {});
+    expect(r.body.phase).toBe('ready');
+    expect(r.body.card).toMatchObject({ brand: 'VISA', test_mode: true, issuer: 'test' });
+
+    const card = await t.call('GET', `/v1/orders/${created.order_id}/card`);
+    expect(card.status).toBe(200);
+    expect(card.body.pan).toMatch(/^424242\d{10}$/);
+    expect(card.body.pan.slice(-4)).toBe(r.body.card.last4);
+
+    const issuer = t.ctx.issuer;
+    const charge = (amountCents: number) =>
+      issuer.simulateCharge({
+        pan: card.body.pan,
+        cvv: card.body.cvv,
+        expMonth: card.body.exp_month,
+        expYear: card.body.exp_year,
+        amountCents,
+        descriptor: 'test',
+      });
+    expect(await charge(1300)).toEqual({ approved: false, reason: 'spend_limit_exceeded' });
+    expect(await charge(1200)).toEqual({ approved: true, reason: 'approved' });
+    expect(await charge(1200)).toEqual({ approved: false, reason: 'card_closed' });
+  });
+
+  it('refunds when the owner pauses the agent between quote and payment', async () => {
+    const t = await setup();
+    const created = (await t.order('12.00')).body as OrderView;
+    await t.pay(created);
+    t.ens.update(AGENT, { status: 'paused' });
+
+    let r = await t.call('POST', `/v1/orders/${created.order_id}/confirm`, {});
+    expect(r.body.phase).toBe('paid');
+    expect(r.body.tx.refund).toMatch(/^0x/);
+    expect(r.body.error).toBe('agent_paused_before_issue');
+
+    t.chain.mine();
+    r = await t.call('POST', `/v1/orders/${created.order_id}/confirm`, {});
+    expect(r.body.phase).toBe('refunded');
+    expect(r.body.card).toBeNull();
+  });
+
+  it('refunds after the issuer fails three times', async () => {
+    const t = await setup({
+      issuer: (db) => {
+        const real = new TestIssuer(db);
+        return Object.assign(Object.create(real), {
+          name: 'flaky',
+          testMode: true,
+          createCard: async () => {
+            throw new Error('issuer down');
+          },
+        }) as Issuer;
+      },
+    });
+    const created = (await t.order('12.00')).body as OrderView;
+    await t.pay(created);
+    for (let i = 0; i < 3; i++) await t.call('POST', `/v1/orders/${created.order_id}/confirm`, {});
+    t.chain.mine();
+    const r = await t.call('POST', `/v1/orders/${created.order_id}/confirm`, {});
+    expect(r.body.phase).toBe('refunded');
+    expect(r.body.error).toBe('issuer_failed');
+  });
+
+  it('expires an order nobody paid', async () => {
+    const t = await setup();
+    const created = (await t.order('12.00')).body as OrderView;
+    t.clock.offset = 10 * 60 * 1000;
+    const r = await t.call('POST', `/v1/orders/${created.order_id}/confirm`, {});
+    expect(r.body.phase).toBe('expired');
+  });
+
+  it('does not let one agent read another agent’s order', async () => {
+    const t = await setup();
+    const created = (await t.order('12.00')).body as OrderView;
+    const other = privateKeyToAccount(generatePrivateKey());
+    t.ens.set('other.alice.eth', other.address, { status: 'active', cardCap: '20', dailyCap: '50' });
+    const r = await t.call('GET', `/v1/orders/${created.order_id}`, undefined, { as: other, agent: 'other.alice.eth' });
+    expect(r.status).toBe(404);
+  });
+
+  it('rejects bad, stale and replayed signatures', async () => {
+    const t = await setup();
+    const stranger = privateKeyToAccount(generatePrivateKey());
+    expect((await t.call('GET', '/v1/budget', undefined, { as: stranger })).body.error.code).toBe('bad_signature');
+    const stale = await t.call('GET', '/v1/budget', undefined, { timestamp: Date.now() - 10 * 60 * 1000 });
+    expect(stale.body.error.code).toBe('stale_signature');
+    expect(stale.body.error.details.server_time).toBeTypeOf('number');
+
+    const ts = Date.now();
+    const first = await t.call('GET', '/v1/budget', undefined, { timestamp: ts });
+    const second = await t.call('GET', '/v1/budget', undefined, { timestamp: ts });
+    expect(first.status).toBe(200);
+    expect(second.body.error.code).toBe('replayed_signature');
+  });
+
+  it('fails closed when ENS cannot be read', async () => {
+    const t = await setup();
+    t.ens.down = true;
+    const r = await t.order('12.00');
+    expect(r.status).toBe(503);
+    expect(r.body.error.code).toBe('ens_unavailable');
+  });
+
+  it('parks orders above the approval amount until the approver signs', async () => {
+    const approver = privateKeyToAccount(generatePrivateKey());
+    const t = await setup({ records: { approveAbove: '10', approver: approver.address } });
+    const r = await t.order('15.00');
+    expect(r.status).toBe(202);
+    expect(r.body.phase).toBe('awaiting_approval');
+    expect(r.body.payment).toBeNull();
+    const id = r.body.order_id as Hex;
+
+    const approve = async (signer: PrivateKeyAccount, decision: 'approve' | 'reject' = 'approve') => {
+      const timestamp = Date.now();
+      const signature = await signer.signMessage({ message: approvalMessage({ service: SERVICE, orderId: id, decision, timestamp }) });
+      const res = await t.handle(
+        new Request(`http://test.local/v1/orders/${id}/approval`, {
+          method: 'POST',
+          body: JSON.stringify({ decision, timestamp, signature }),
+        }),
+      );
+      return { status: res.status, body: (await res.json()) as any };
+    };
+
+    expect((await approve(t.agent)).body.error.code).toBe('not_approver');
+    const ok = await approve(approver);
+    expect(ok.status).toBe(200);
+    expect(ok.body.phase).toBe('awaiting_payment');
+    expect(ok.body.payment.amount).toBe('15000000');
+    expect((await approve(approver)).body.error.code).toBe('wrong_phase');
+  });
+
+  it('places a hold after repeated refusals when the role is granted', async () => {
+    const t = await setup({ hold: true });
+    for (let i = 0; i < 3; i++) expect((await t.order('50.00')).status).toBe(403);
+    expect(t.holds).toEqual([`${AGENT}: 3 refused orders in a row`]);
+  });
+});
