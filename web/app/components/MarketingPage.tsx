@@ -3,9 +3,5 @@ export interface MarketingPageProps {
 }
 
 export default function MarketingPage({ children }: MarketingPageProps) {
-  return (
-    <main className="max-w-4xl mx-auto p-6">
-      {children}
-    </main>
-  );
+  return <main className="mx-auto max-w-5xl px-6 pb-16">{children}</main>;
 }
