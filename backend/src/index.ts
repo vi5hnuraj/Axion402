@@ -1,1 +1,16 @@
-export {};
+import { getContext } from './context';
+import { createRouter } from './router';
+
+export { buildContext, getContext, type AppContext, type ContextOverrides } from './context';
+export { loadConfig, type Config } from './config';
+export { openDb, ensureSchema, withLease, type Db } from './db';
+export { ViemEnsReader, normalizeName, type AgentSnapshot, type EnsReader } from './ens';
+export { ViemChain, type Chain, type EscrowOrder, type TxStatus } from './chain';
+export { OrderService, type OrderRow, type HoldWriter } from './orders';
+export { TestIssuer } from './issuer/test-issuer';
+export type { Issuer, IssuedCard, ChargeInput, ChargeResult } from './issuer/types';
+export { createRouter } from './router';
+export { json, errorResponse } from './http';
+
+/** The /v1 API handler, built from environment variables on first use. */
+export const handleV1 = createRouter(getContext);
