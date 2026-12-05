@@ -1,0 +1,87 @@
+import { AxionError, RECORD_KEYS, parentName, type RawRecords, type RecordField } from '@axion402/core';
+import { createPublicClient, http, type Address, type PublicClient } from 'viem';
+import { normalize } from 'viem/ens';
+import { sepolia } from 'viem/chains';
+
+export interface AgentSnapshot {
+  /** Normalised ENS name. */
+  name: string;
+  /** The name's ETH address record, or null if unset. */
+  address: Address | null;
+  records: RawRecords;
+  /** Records on the parent name, which act as ceilings. Null for a second-level name. */
+  parent: RawRecords | null;
+  parentName: string | null;
+  /** Block the records were read at. */
+  blockNumber: bigint | null;
+}
+
+export interface EnsReader {
+  /** Reads an agent's address and rule records fresh from ENS. Throws ens_unavailable on failure. */
+  readAgent(name: string): Promise<AgentSnapshot>;
+  /** Reads one text record. Null if unset. */
+  readText(name: string, key: string): Promise<string | null>;
+}
+
+export function normalizeName(name: string): string {
+  try {
+    const n = normalize(name.trim());
+    if (!n.includes('.')) throw new Error('not a dotted name');
+    return n;
+  } catch {
+    throw new AxionError('unknown_agent', `"${name.slice(0, 80)}" is not a valid ENS name`);
+  }
+}
+
+const FIELDS = Object.keys(RECORD_KEYS) as RecordField[];
+
+export class ViemEnsReader implements EnsReader {
+  private readonly client: PublicClient;
+
+  constructor(rpcUrl: string | undefined) {
+    this.client = createPublicClient({
+      chain: sepolia,
+      transport: http(rpcUrl, { timeout: 15_000, retryCount: 1 }),
+      batch: { multicall: true },
+    }) as PublicClient;
+  }
+
+  async readAgent(rawName: string): Promise<AgentSnapshot> {
+    const name = normalizeName(rawName);
+    const parent = parentName(name);
+    try {
+      const blockNumber = await this.client.getBlockNumber();
+      const at = { blockNumber };
+      const readRecords = (n: string) =>
+        Promise.all(FIELDS.map((f) => this.client.getEnsText({ name: n, key: RECORD_KEYS[f], ...at })));
+      const [address, own, parentTexts] = await Promise.all([
+        this.client.getEnsAddress({ name, ...at }),
+        readRecords(name),
+        parent ? readRecords(parent) : Promise.resolve(null),
+      ]);
+      const toRecords = (texts: (string | null)[]): RawRecords =>
+        Object.fromEntries(FIELDS.map((f, i) => [f, texts[i] ?? null])) as RawRecords;
+      return {
+        name,
+        address: address ?? null,
+        records: toRecords(own),
+        parent: parentTexts ? toRecords(parentTexts) : null,
+        parentName: parent,
+        blockNumber,
+      };
+    } catch (e) {
+      throw new AxionError('ens_unavailable', `Could not read ENS records for ${name}`, {
+        details: { cause: e instanceof Error ? e.message.slice(0, 200) : String(e) },
+      });
+    }
+  }
+
+  async readText(rawName: string, key: string): Promise<string | null> {
+    const name = normalizeName(rawName);
+    try {
+      return await this.client.getEnsText({ name, key });
+    } catch (e) {
+      throw new AxionError('ens_unavailable', `Could not read ${key} on ${name}`);
+    }
+  }
+}
