@@ -10,9 +10,11 @@ export { OrderService, type OrderRow, type HoldWriter } from './orders';
 export { TestIssuer } from './issuer/test-issuer';
 export { LithicIssuer } from './issuer/lithic';
 export { UniswapClient } from './uniswap';
+export { EnsHoldWriter, dnsEncode, ENSV2_SET_TEXT_ABI } from './hold';
+export { shopCheckout, shopReceipts, type ShopReceipt } from './shop';
 export type { Issuer, IssuedCard, ChargeInput, ChargeResult } from './issuer/types';
 export { createRouter } from './router';
-export { json, errorResponse } from './http';
+export { json, errorResponse, parseJson } from './http';
 
 /** The /v1 API handler, built from environment variables on first use. */
 export const handleV1 = createRouter(getContext);
