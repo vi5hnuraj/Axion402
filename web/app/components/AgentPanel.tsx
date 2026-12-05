@@ -1,6 +1,7 @@
 'use client';
 
 import { RECORD_KEYS, type OrderView, type RecordField } from '@axion402/core';
+import ApprovalButtons from '@/app/components/ApprovalButtons';
 import OrderStatusPill from '@/app/components/OrderStatusPill';
 import SpendChart from '@/app/components/SpendChart';
 import { usePoll } from '@/app/lib/usePoll';
@@ -105,8 +106,8 @@ function orderNote(o: OrderView, approver: string | null): string | null {
   return o.decision?.reason ?? null;
 }
 
-export default function AgentPanel({ name, chainId }: AgentPanelProps) {
-  const { data, error, loading, updatedAt } = usePoll<AgentResponse>(`/v1/agents/${encodeURIComponent(name)}`);
+export default function AgentPanel({ name, service, chainId }: AgentPanelProps) {
+  const { data, error, loading, updatedAt, refresh } = usePoll<AgentResponse>(`/v1/agents/${encodeURIComponent(name)}`);
   const explorer = explorerFor(chainId);
 
   if (loading && !data) {
@@ -282,7 +283,12 @@ export default function AgentPanel({ name, chainId }: AgentPanelProps) {
                     <TxLink label="refund" hash={o.tx.refund} explorer={explorer} />
                     {!o.tx.pay && !o.tx.settle && !o.tx.refund && <span className="muted">—</span>}
                   </td>
-                  <td className="min-w-56 text-zinc-300">{orderNote(o, approver)}</td>
+                  <td className="min-w-56 text-zinc-300">
+                    {orderNote(o, approver)}
+                    {o.phase === 'awaiting_approval' && service && (
+                      <ApprovalButtons orderId={o.order_id} service={service} approver={approver} onDone={refresh} />
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>
