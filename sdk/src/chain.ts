@@ -122,6 +122,23 @@ export class Payer {
     return this.wallet.writeContract(request);
   }
 
+  /**
+   * Pulls the agent's own money back out of the escrow. The contract allows this 30 minutes after
+   * payment if the order was never settled, so funds never depend on our server staying up.
+   */
+  async refundSelf(orderId: Hex): Promise<Hex> {
+    const { request } = await this.pub.simulateContract({
+      address: this.escrow,
+      abi: escrowAbi,
+      functionName: 'refund',
+      args: [orderId],
+      account: this.account,
+    });
+    const hash = await this.wallet.writeContract(request);
+    await this.waitFor(hash);
+    return hash;
+  }
+
   async waitFor(hash: Hex): Promise<void> {
     const receipt = await this.pub.waitForTransactionReceipt({ hash, timeout: 180_000 });
     if (receipt.status !== 'success') throw new Error(`Transaction ${hash} reverted`);

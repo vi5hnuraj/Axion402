@@ -24,6 +24,8 @@ const HELP = `axion: buy single-use cards for an AI agent, within limits its own
   axion status [order-id]
   axion checkout <order-id> <url> <sku>
   axion card <order-id>               print the full card (avoid in agent logs)
+  axion refund <order-id>             take your USDC back from the escrow yourself
+                                      (allowed 30 minutes after paying, if never settled)
   axion mcp                           run the MCP server on stdio
 
   AXION_HOME (default ~/.axion402) holds wallet.json, config.json and purchase progress.`;
@@ -152,6 +154,13 @@ Next:
     case 'card': {
       if (!args[0]) throw new Error('Usage: axion card <order-id>');
       out(await (await openAgent()).client.card(args[0] as Hex));
+      return;
+    }
+
+    case 'refund': {
+      if (!args[0]) throw new Error('Usage: axion refund <order-id>');
+      const a = await openAgent();
+      out({ refunded: await a.payer.refundSelf(args[0] as Hex) });
       return;
     }
 
