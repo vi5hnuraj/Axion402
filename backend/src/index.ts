@@ -8,6 +8,8 @@ export { ViemEnsReader, normalizeName, type AgentSnapshot, type EnsReader } from
 export { ViemChain, type Chain, type EscrowOrder, type TxStatus } from './chain';
 export { OrderService, type OrderRow, type HoldWriter } from './orders';
 export { TestIssuer } from './issuer/test-issuer';
+export { LithicIssuer } from './issuer/lithic';
+export { UniswapClient } from './uniswap';
 export type { Issuer, IssuedCard, ChargeInput, ChargeResult } from './issuer/types';
 export { createRouter } from './router';
 export { json, errorResponse } from './http';
