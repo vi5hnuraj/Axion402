@@ -20,7 +20,7 @@ const ORDER_ID = '(0x[0-9a-fA-F]{64})';
 type Handler = (ctx: AppContext, req: Request, params: string[], raw: string) => Promise<Response>;
 
 const agent = (ctx: AppContext, req: Request, raw: string) =>
-  authenticateAgent(req, raw, { db: ctx.db, ens: ctx.ens, service: ctx.service });
+  authenticateAgent(req, raw, { db: ctx.db, ens: ctx.ens, service: ctx.service, now: ctx.now });
 
 const routes: Array<[string, RegExp, Handler]> = [
   ['GET', /^\/v1\/health$/, async (ctx) =>

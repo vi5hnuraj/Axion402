@@ -57,7 +57,7 @@ async function setup(opts: { records?: RawRecords; issuer?: (db: ReturnType<type
       path,
       body,
       idempotencyKey: o.key,
-      timestamp: o.timestamp,
+      timestamp: o.timestamp ?? now(),
     });
     const res = await handle(req);
     return { status: res.status, body: (await res.json()) as any };

@@ -16,6 +16,7 @@ export interface AppContext {
   orders: OrderService;
   service: string;
   holdWriter: HoldWriter | null;
+  now: () => number;
 }
 
 export interface ContextOverrides {
@@ -56,7 +57,7 @@ export async function buildContext(cfg: Config, over: ContextOverrides = {}): Pr
     holdAfterRefusals: cfg.HOLD_ENABLED && holdWriter ? HOLD_AFTER_REFUSALS : 0,
     now: over.now,
   });
-  return { cfg, db, ens, chain, issuer, orders, service: cfg.SERVICE_ENS_NAME, holdWriter };
+  return { cfg, db, ens, chain, issuer, orders, service: cfg.SERVICE_ENS_NAME, holdWriter, now: over.now ?? Date.now };
 }
 
 let cached: Promise<AppContext> | null = null;
