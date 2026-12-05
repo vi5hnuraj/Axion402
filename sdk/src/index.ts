@@ -1,1 +1,10 @@
-export {};
+export { AxionClient, type ClientOptions, type CatalogView } from './client';
+export { Payer, chainFor, type PayerOptions } from './chain';
+export { purchase, type PurchaseInput, type PurchaseDeps } from './purchase';
+export { checkout, type CheckoutInput } from './checkout';
+export { PurchaseStore, type PurchaseRecord } from './store';
+export { openAgent, buy, summarize, explain, type Agent } from './agent';
+export { createWallet, loadWallet, hasWallet } from './wallet';
+export { axionHome, readConfig, writeConfig, AgentConfig } from './config';
+export { ensClient, resolveService, resolveAgent } from './ens';
+export { startMcp } from './mcp';
