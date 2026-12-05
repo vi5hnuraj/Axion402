@@ -1,0 +1,42 @@
+# Environment files
+.env
+.env.local
+**/.env
+
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Build outputs
+dist/
+.build/
+.next/
+
+# Database files
+*.db
+*.db-shm
+*.db-wal
+*.sqlite*
+*.sqlite-shm
+*.sqlite-wal
+
+# EVM build outputs
+evm/out/
+evm/cache/
+evm/broadcast/
+
+# Logs and secrets
+*.log
+scripts/dev/.dev-secrets.env
+*.env
+
+# Debug artifacts
+/tmp/stage2-debug-*.png
+*.png
+
+# OS files
+.DS_Store
+**/.DS_Store
+
+# Claude local state
+.claude/

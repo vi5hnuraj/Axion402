@@ -1,0 +1,9 @@
+{
+  "name": "axion402",
+  "private": true,
+  "workspaces": ["evm", "backend", "sdk", "web"],
+  "version": "0.1.0",
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
