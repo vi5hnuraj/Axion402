@@ -13,6 +13,9 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ['@libsql/client', 'libsql'],
   outputFileTracingRoot: repoRoot,
   turbopack: { root: repoRoot },
+  async redirects() {
+    return [{ source: '/dashboard', destination: '/agents', permanent: false }];
+  },
 };
 
 export default nextConfig;

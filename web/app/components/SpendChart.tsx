@@ -1,30 +1,50 @@
 export interface SpendChartProps {
-  data: Array<{ orderId: string; amountUsdc: string; phase: string; date: string }>;
+  spentUsd: string;
+  dailyCapUsd: string;
+  remainingUsd: string;
+  cardCapUsd: string;
+  approveAboveUsd: string | null;
 }
 
-export default function SpendChart({ data }: SpendChartProps) {
-  const totalSpent = data
-    .filter(d => d.phase === 'ready' || d.phase === 'refunded')
-    .reduce((sum, d) => sum + Number(d.amountUsdc), 0);
+/** The agent's 24-hour spend against its daily cap, with the caps in effect. */
+export default function SpendChart({ spentUsd, dailyCapUsd, remainingUsd, cardCapUsd, approveAboveUsd }: SpendChartProps) {
+  const spent = Number(spentUsd);
+  const cap = Number(dailyCapUsd);
+  const pct = cap > 0 ? Math.min(100, (spent / cap) * 100) : 0;
 
   return (
-    <section className="bg-gray-900 rounded-xl p-6 min-h-[200px]">
-      <h3 className="font-bold text-lg text-white mb-4">Spend Summary</h3>
-      <div className="flex justify-between items-end text-sm text-gray-400">
-        <span>Total Spent</span>
-        <span>${totalSpent.toFixed(2)} USDC</span>
+    <section className="panel p-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="font-semibold">Last 24 hours</h2>
+        <span className="text-sm muted">
+          ${spentUsd} of ${dailyCapUsd}
+        </span>
       </div>
-      {data.map((d, i) => (
-        <div key={i} className="w-full bg-gray-800 rounded my-2 h-4">
-          <div
-            className="h-full rounded"
-            style={{
-              width: `${(Number(d.amountUsdc) / Math.max(totalSpent, 1)) * 100}%`,
-              background: d.phase === 'ready' ? '#22c55e' : d.phase === 'refunded' ? '#3b82f6' : '#6b7280',
-            }}
-          />
+      <div
+        className="mt-3 h-3 overflow-hidden rounded-full bg-zinc-800"
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={cap}
+        aria-valuenow={spent}
+        aria-label="Spent against the daily cap"
+      >
+        <div className={`h-full rounded-full ${pct >= 100 ? 'bg-red-500' : 'bg-brand'}`} style={{ width: `${pct}%` }} />
+      </div>
+      <dl className="mt-4 grid grid-cols-3 gap-4 text-sm">
+        <div>
+          <dt className="muted">Left today</dt>
+          <dd className="mt-1 text-lg font-semibold">${remainingUsd}</dd>
         </div>
-      ))}
+        <div>
+          <dt className="muted">Most for one card</dt>
+          <dd className="mt-1 text-lg font-semibold">${cardCapUsd}</dd>
+        </div>
+        <div>
+          <dt className="muted">Approval needed above</dt>
+          <dd className="mt-1 text-lg font-semibold">{approveAboveUsd ? `$${approveAboveUsd}` : 'never'}</dd>
+        </div>
+      </dl>
+      <p className="mt-4 text-xs muted">Open orders count as spent, so two orders at once cannot both slip under the cap.</p>
     </section>
   );
 }
