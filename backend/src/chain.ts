@@ -67,7 +67,8 @@ export class ViemChain implements Chain {
     this.confirmations = o.confirmations;
     this.withOperatorLock = o.withOperatorLock;
     const transport = http(o.rpcUrl, { timeout: 20_000, retryCount: 1 });
-    this.pub = createPublicClient({ chain, transport }) as PublicClient;
+    // cacheTime 0: never reuse a block number, or a read right after payment can miss it.
+    this.pub = createPublicClient({ chain, transport, cacheTime: 0 }) as PublicClient;
     this.wallet = createWalletClient({ chain, transport, account: this.account });
   }
 

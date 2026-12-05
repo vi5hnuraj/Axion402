@@ -50,7 +50,7 @@ export class Payer {
     this.account = o.account;
     this.chainId = o.chainId;
     this.escrow = o.escrow;
-    this.pub = createPublicClient({ chain, transport }) as PublicClient;
+    this.pub = createPublicClient({ chain, transport, cacheTime: 0 }) as PublicClient;
     this.wallet = createWalletClient({ chain, transport, account: o.account });
   }
 
