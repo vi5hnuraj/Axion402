@@ -7,6 +7,7 @@ import { AxionClient } from './client';
 import { axionHome, readConfig, type AgentConfig } from './config';
 import { ensClient, resolveService } from './ens';
 import { PurchaseStore } from './store';
+import { swapForUsdc, UNISWAP_ROUTERS } from './swap';
 import { loadWallet } from './wallet';
 
 export interface Agent {
@@ -42,7 +43,16 @@ export async function openAgent(opts: { home?: string; fetch?: typeof fetch } = 
 
 /** Runs a purchase with everything the agent has set up. */
 export async function buy(agent: Agent, input: PurchaseInput, log?: (m: string) => void) {
-  return purchase(input, { client: agent.client, payer: agent.payer, store: agent.store, log });
+  const canSwap = (UNISWAP_ROUTERS[agent.payer.chainId] ?? []).length > 0;
+  return purchase(input, {
+    client: agent.client,
+    payer: agent.payer,
+    store: agent.store,
+    log,
+    swap: canSwap
+      ? (units) => swapForUsdc(agent.client, agent.payer, units, { maxWei: BigInt(agent.config.max_swap_wei), log })
+      : undefined,
+  });
 }
 
 /** A short, model-safe summary of an order: masked card only. */

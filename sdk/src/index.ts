@@ -8,3 +8,4 @@ export { createWallet, loadWallet, hasWallet } from './wallet';
 export { axionHome, readConfig, writeConfig, AgentConfig } from './config';
 export { ensClient, resolveService, resolveAgent } from './ens';
 export { startMcp } from './mcp';
+export { swapForUsdc, UNISWAP_ROUTERS, type SwapOptions } from './swap';
