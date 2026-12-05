@@ -1,50 +1,29 @@
-import { KpiTile, OrderStatusPill, SpendChart } from '@/app/dashboard/_ui';
-import { useEffect, useState } from 'react';
-import { config } from '@/app/lib/api';
+'use client';
 
-export const metadata: Metadata = {
-  title: 'Axion402 Dashboard',
-  description: 'Operator dashboard with live SSE order status and Etherscan links',
+import { useState } from 'react';
+import OrderStatusPill from '@/app/components/OrderStatusPill';
+import SpendChart from '@/app/components/SpendChart';
+
+type DashboardOrder = {
+  orderId: string;
+  phase: string;
+  amountUsdc: string;
+  amountEth: string;
+  txHash: string | null;
+  date: string;
 };
 
+// Orders arrive here once the owner API and wallet sign-in are wired up.
+// The agent API is signed by agent wallets, so this page never holds a key.
 export default function Dashboard() {
-  const [orders, setOrders] = useState<Array<{
-    orderId: string;
-    phase: string;
-    amountUsdc: string;
-    amountEth: string;
-    txHash: string | null;
-  }>>([]);
-
-  useEffect(() => {
-    // SSE connection for live order status
-    const evtSource = new EventSource(`${config.apiBaseUrl}/v1/orders/stream?apiKey=${config.apiKey}`);
-    
-    evtSource.onmessage = (event) => {
-      const data = JSON.parse(event.data);
-      setOrders(prev => {
-        const idx = prev.findIndex(o => o.orderId === data.order_id);
-        if (idx >= 0) prev[idx] = data;
-        else prev.push(data);
-        return prev;
-      });
-    };
-
-    evtSource.onerror = () => evtSource.close();
-
-    // Initial load
-    fetch(`${config.apiBaseUrl}/v1/orders?apiKey=${config.apiKey}`)
-      .then(r => r.json())
-      .then(setOrders);
-
-    return () => evtSource.close();
-  }, [config.apiBaseUrl]);
+  const [orders] = useState<DashboardOrder[]>([]);
 
   return (
     <div className="p-6">
-      <h1 className="text-2xl font-bold mb-6">Axion402 Operator Dashboard</h1>
+      <h1 className="mb-6 text-2xl font-bold">Axion402 Operator Dashboard</h1>
       <SpendChart data={orders} />
-      <div className="grid grid-cols-2 gap-4 mt-6">
+      {orders.length === 0 && <p className="mt-6 text-gray-400">No orders yet.</p>}
+      <div className="mt-6 grid grid-cols-2 gap-4">
         {orders.map((o) => (
           <OrderStatusPill
             key={o.orderId}

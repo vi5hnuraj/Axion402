@@ -1,5 +1,3 @@
-import { ReactComponent as SvgLogo } from '@/assets/axion.svg';
-
 export interface SpendChartProps {
   data: Array<{ orderId: string; amountUsdc: string; phase: string; date: string }>;
 }

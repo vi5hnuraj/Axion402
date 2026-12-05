@@ -1,5 +1,6 @@
 import { Metadata } from 'next';
 import ProductGrid from '@/app/components/ProductGrid';
+import { catalog } from '@/app/lib/catalog';
 
 export const metadata: Metadata = {
   title: 'Axion402 — Gift Card Storefront',
@@ -7,7 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function GiftCards() {
-  return (
-    <ProductGrid catalog={require('@/vouchers/catalog').catalog} />
-  );
+  return <ProductGrid catalog={catalog} />;
 }
