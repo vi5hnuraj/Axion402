@@ -6,6 +6,7 @@ import { ViemEnsReader, type EnsReader } from './ens';
 import { createIssuer } from './issuer';
 import type { Issuer } from './issuer/types';
 import { OrderService, type HoldWriter } from './orders';
+import { UniswapClient } from './uniswap';
 
 export interface AppContext {
   cfg: Config;
@@ -16,6 +17,7 @@ export interface AppContext {
   orders: OrderService;
   service: string;
   holdWriter: HoldWriter | null;
+  uniswap: UniswapClient | null;
   now: () => number;
 }
 
@@ -25,6 +27,7 @@ export interface ContextOverrides {
   chain?: Chain | null;
   issuer?: Issuer;
   holdWriter?: HoldWriter | null;
+  uniswap?: UniswapClient | null;
   now?: () => number;
 }
 
@@ -57,7 +60,13 @@ export async function buildContext(cfg: Config, over: ContextOverrides = {}): Pr
     holdAfterRefusals: cfg.HOLD_ENABLED && holdWriter ? HOLD_AFTER_REFUSALS : 0,
     now: over.now,
   });
-  return { cfg, db, ens, chain, issuer, orders, service: cfg.SERVICE_ENS_NAME, holdWriter, now: over.now ?? Date.now };
+  const uniswap =
+    over.uniswap !== undefined
+      ? over.uniswap
+      : cfg.UNISWAP_API_KEY
+        ? new UniswapClient({ apiKey: cfg.UNISWAP_API_KEY, baseUrl: cfg.UNISWAP_API_URL, chainId: cfg.CHAIN_ID, usdc: cfg.USDC_ADDRESS })
+        : null;
+  return { cfg, db, ens, chain, issuer, orders, service: cfg.SERVICE_ENS_NAME, holdWriter, uniswap, now: over.now ?? Date.now };
 }
 
 let cached: Promise<AppContext> | null = null;

@@ -4,8 +4,11 @@ import {
   ConfirmBody,
   CreateOrderBody,
   HEADERS,
+  MAX_ORDER_CENTS,
   SHOP_PRODUCTS,
+  SwapPrepareBody,
   VOUCHER_CATALOG,
+  centsToUsdcUnits,
   formatUsd,
 } from '@axion402/core';
 import type { Hex } from 'viem';
@@ -33,7 +36,7 @@ const routes: Array<[string, RegExp, Handler]> = [
       operator: ctx.chain?.operator ?? null,
       issuer: ctx.issuer.name,
       test_mode: ctx.issuer.testMode,
-      swap: Boolean(ctx.cfg.UNISWAP_API_KEY),
+      swap: Boolean(ctx.uniswap),
     })],
 
   ['GET', /^\/v1\/catalog$/, async () =>
@@ -79,6 +82,16 @@ const routes: Array<[string, RegExp, Handler]> = [
   ['GET', /^\/v1\/budget$/, async (ctx, req, _p, raw) => {
     const snapshot = await agent(ctx, req, raw);
     return json(200, await ctx.orders.budget(snapshot));
+  }],
+
+  // Signed like every agent request, so only registered agents can spend our Uniswap API quota.
+  ['POST', /^\/v1\/swap\/prepare$/, async (ctx, req, _p, raw) => {
+    const snapshot = await agent(ctx, req, raw);
+    if (!ctx.uniswap) throw new AxionError('not_configured', 'Swaps are not enabled on this server');
+    const body = SwapPrepareBody.parse(parseJson(raw));
+    const units = BigInt(body.amount_units);
+    if (units <= 0n || units > centsToUsdcUnits(MAX_ORDER_CENTS)) throw new AxionError('invalid_amount', 'Swap amount is out of range');
+    return json(200, await ctx.uniswap.prepareSwap(snapshot.address!, units));
   }],
 
   ['GET', /^\/v1\/agents\/([^/]+)$/, async (ctx, _req, [rawName]) => {
