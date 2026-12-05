@@ -14,14 +14,21 @@
     "node": ">=22.13.0"
   },
   "scripts": {
-    "typecheck": "tsc -p core && tsc -p backend && tsc -p sdk && npm run typecheck -w web",
+    "typecheck": "tsc -p core && tsc -p backend && tsc -p sdk && tsc -p scripts && npm run typecheck -w web",
     "test": "vitest run",
     "test:evm": "npm run test -w evm",
     "check": "npm run typecheck && npm run test && npm run test:evm",
     "dev": "npm run dev -w web",
     "build": "npm run build -w web",
     "axion": "tsx sdk/src/cli.ts",
-    "e2e:local": "npm run build -w evm && tsx scripts/e2e-local.ts"
+    "e2e:local": "npm run build -w evm && tsx scripts/e2e-local.ts",
+    "e2e": "tsx scripts/e2e.ts",
+    "soak": "tsx scripts/soak.ts",
+    "ens": "tsx scripts/ens-setup.ts",
+    "gate:ens": "tsx gates/ens.ts",
+    "gate:role": "tsx gates/ens-role.ts",
+    "gate:uniswap": "tsx gates/uniswap.ts",
+    "gate:lithic": "tsx gates/lithic.ts"
   },
   "devDependencies": {
     "@types/node": "^22.19.0",
