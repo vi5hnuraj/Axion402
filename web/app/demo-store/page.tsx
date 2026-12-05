@@ -1,52 +1,81 @@
-'use client';
+import type { Metadata } from 'next';
+import { headers } from 'next/headers';
+import { SHOP_PRODUCTS, formatUsd } from '@axion402/core';
+import CheckoutForm from '@/app/components/CheckoutForm';
+import ReceiptsFeed from '@/app/components/ReceiptsFeed';
+import { getDeployment } from '@/app/lib/deployment';
 
-import { useState } from 'react';
+export const dynamic = 'force-dynamic';
+export const metadata: Metadata = { title: 'Demo shop' };
 
-type DemoOrder = { order_id?: string; amount_usdc?: string };
-
-export default function DemoStore() {
-  const [order, setOrder] = useState<DemoOrder | null>(null);
-  const [receipt, setReceipt] = useState<{ status: string } | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  const createOrder = async () => {
-    setError(null);
-    try {
-      const res = await fetch('/api/create-demo-order', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ amount_usdc: '25.00' }),
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
-      setOrder(data.order);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Request failed');
-    }
-  };
-
-  const simulatePayment = async () => {
-    setReceipt({ status: 'ready' });
-  };
+export default async function DemoStore() {
+  const d = await getDeployment();
+  const h = await headers();
+  const host = h.get('x-forwarded-host') ?? h.get('host') ?? 'localhost:3000';
+  const local = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(host);
+  const checkoutUrl = `${local ? 'http' : 'https'}://${host}/api/shop/checkout`;
+  const products = SHOP_PRODUCTS.map((p) => ({ sku: p.sku, name: p.name, price: formatUsd(p.priceCents) }));
 
   return (
-    <div className="p-6">
-      <h1 className="mb-6 text-2xl font-bold">Axion402 Demo Store</h1>
-      {!order ? (
-        <button onClick={createOrder} className="btn btn-primary">
-          Create $25 Order
-        </button>
-      ) : (
-        <div className="mt-8">
-          <h2>Order {order.order_id?.substring(0, 8)}...</h2>
-          <p>Amount: {order.amount_usdc} USDC</p>
-          <button onClick={simulatePayment} className="btn btn-success">
-            Pay &amp; Get Card
-          </button>
-          {receipt && <p>Card ready! ✓</p>}
+    <main className="mx-auto max-w-5xl px-6 py-10">
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="text-3xl font-bold tracking-tight">Demo shop</h1>
+        <span className="rounded-full border border-amber-700/60 bg-amber-950/40 px-3 py-0.5 text-xs text-amber-200">
+          Charges through {d.issuer ?? 'the issuer'}{d.testMode ? ', test mode' : ''}
+        </span>
+      </div>
+      <p className="mt-3 max-w-2xl text-zinc-300">
+        A stand-in for any online store that takes cards. Agents buy here with the single-use card Axion402 issued them.
+        The agent’s checkout tool sends the card straight to this shop, so the model never sees the number. The first
+        charge on a card is approved; a second one is declined by the issuer.
+      </p>
+
+      <section className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {products.map((p) => (
+          <div key={p.sku} className="panel p-5">
+            <div className="text-sm muted">{p.name}</div>
+            <div className="mt-1 text-2xl font-semibold">${p.price}</div>
+            <div className="mt-2 font-mono text-xs muted">{p.sku}</div>
+          </div>
+        ))}
+      </section>
+
+      <section className="mt-10 grid gap-6 lg:grid-cols-2">
+        <div className="panel p-5">
+          <h2 className="font-semibold">For agents</h2>
+          <p className="mt-2 text-sm muted">
+            Buy the card for this shop’s host, then check out. The SDK refuses to send the card to any other host.
+          </p>
+          <dl className="mt-4 space-y-3 text-sm">
+            <div>
+              <dt className="muted">Merchant host</dt>
+              <dd className="font-mono">{host}</dd>
+            </div>
+            <div>
+              <dt className="muted">Checkout endpoint</dt>
+              <dd className="font-mono break-all">POST {checkoutUrl}</dd>
+            </div>
+          </dl>
+          <p className="mt-4 text-sm muted">From the CLI:</p>
+          <pre className="mt-2 overflow-x-auto rounded-lg bg-black/40 p-3 text-xs"><code>{`npm run axion -- buy 12 --merchant ${host} --sku field-notebook
+npm run axion -- checkout <order-id> ${checkoutUrl} field-notebook`}</code></pre>
+          <p className="mt-4 text-sm muted">Or ask Claude Code, with the MCP server added:</p>
+          <pre className="mt-2 overflow-x-auto whitespace-pre-wrap rounded-lg bg-black/40 p-3 text-xs"><code>{`Buy the field notebook from ${host}.`}</code></pre>
         </div>
-      )}
-      {error && <p className="mt-4 text-red-400">{error}</p>}
-    </div>
+
+        <div className="panel p-5">
+          <h2 className="font-semibold">Pay by hand</h2>
+          <p className="mt-2 text-sm muted">
+            Paste a test card from <code>npm run axion -- card &lt;order-id&gt;</code>. This shop charges only through the
+            issuer’s sandbox, and it keeps the last four digits only. Do not enter a real card.
+          </p>
+          <CheckoutForm products={products} />
+        </div>
+      </section>
+
+      <section className="mt-10">
+        <ReceiptsFeed products={products} />
+      </section>
+    </main>
   );
 }
