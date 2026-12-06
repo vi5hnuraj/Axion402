@@ -8,9 +8,11 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { AxionError, ESCROW_STATE, VIRTUAL_VISA_PRODUCT_ID, type PaymentInstructions } from '@axion402/core';
+import { agentSetupMessage, AxionError, ESCROW_STATE, VIRTUAL_VISA_PRODUCT_ID, type OrderView, type PaymentInstructions } from '@axion402/core';
 import {
   buildContext,
+  claimAgent,
+  createAgent,
   createRouter,
   loadConfig,
   MockVoucherProvider,
@@ -227,10 +229,29 @@ async function run() {
     const { order: o } = await purchase({ amountUsd: '8.00', product: 'voucher', merchant: 'amazon' }, deps);
     check('Amazon order reaches ready', o.phase === 'ready', o.error ?? '');
     check('Amazon order is a brand gift card', o.voucher?.rail === 'voucher' && o.voucher.brand === 'Amazon', `${o.voucher?.rail}/${o.voucher?.brand}`);
-    check('gift card carries a claim link', Boolean(o.voucher?.link?.startsWith('https://')), o.voucher?.link ?? 'none');
+    check('buyer receives the gift card claim link and code', Boolean(o.voucher?.link?.startsWith('https://') && o.voucher.code));
     check('no card is issued for a voucher order', o.card === null);
     check('voucher order settled on-chain', (await payer.escrowState(o.order_id)).state === ESCROW_STATE.Settled);
     check('treasury received the 8 USDC', (await balanceOf(treasury)) === before + 8_000_000n);
+
+    const response = await handle(new Request(`http://axion.local/v1/agents/${AGENT}`));
+    const { orders } = (await response.json()) as { orders: OrderView[] };
+    const publicOrder = orders.find((order) => order.order_id === o.order_id);
+    check('public orders retain voucher status and hide redemption details',
+      response.ok && publicOrder?.phase === 'ready' && publicOrder.voucher?.link === null && publicOrder.voucher.code === null);
+
+    const accountId = 'local-rehearsal-owner';
+    const { claim_code: code } = await createAgent(ctx, accountId, {
+      ens_name: AGENT, label: 'Rehearsal shopper', card_cap_usd: '20', daily_cap_usd: '100',
+    });
+    await claimAgent(ctx, {
+      code,
+      address: agent.address,
+      signature: await agent.signMessage({ message: agentSetupMessage(code, agent.address) }),
+    });
+    const owned = (await ctx.orders.listForAccountOwner(accountId)).find((order) => order.order_id === o.order_id);
+    check('verified dashboard account receives the same reward', Boolean(owned?.voucher?.link) &&
+      owned?.voucher?.link === o.voucher?.link && owned?.voucher?.code === o.voucher?.code);
   }
 
   // 8. Any other card-only shop: fulfilled as an exact-amount Virtual Prepaid Visa card.

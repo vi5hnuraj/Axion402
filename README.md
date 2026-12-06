@@ -47,7 +47,7 @@ Run `npm install` and `npm run demo:verify` to check the fixed transaction recei
 
 > **Test cards and sandbox rewards only.** Cards come from a simulated issuer or from the Lithic sandbox. Vouchers come from simulated rewards or from the Tremendous sandbox (`https://testflight.tremendous.com/api/v2`). Both are labelled as test items everywhere and cannot be spent at real merchants. Cards sit behind an adapter (`backend/src/issuer/`) and vouchers behind another (`backend/src/vouchers/`), which is where a real card program or supplier would plug in.
 
-The voucher catalog is a preview. Voucher orders stay unavailable until a supplier can confirm the product, price, delivery, and redemption terms.
+The catalog reports voucher availability for the configured supplier. Public agent pages show order status and reward type. The buyer’s wallet signature or a signed-in dashboard account with a verified link to that buying wallet unlocks the redemption link and code.
 
 ## How an order works
 

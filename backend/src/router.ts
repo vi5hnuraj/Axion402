@@ -61,7 +61,7 @@ const routes: Array<[string, RegExp, Handler]> = [
   ['GET', /^\/v1\/orders$/, async (ctx, req, _p, raw) => {
     const snapshot = await agent(ctx, req, raw);
     const limit = Number(new URL(req.url).searchParams.get('limit') ?? 20);
-    return json(200, { orders: await ctx.orders.list(snapshot.name, Number.isFinite(limit) ? limit : 20) });
+    return json(200, { orders: await ctx.orders.listForBuyer(snapshot, Number.isFinite(limit) ? limit : 20) });
   }],
 
   ['GET', new RegExp(`^/v1/orders/${ORDER_ID}$`), async (ctx, req, [id], raw) => {

@@ -294,16 +294,6 @@ export default function AgentPanel({ name, service, chainId }: AgentPanelProps) 
                           {o.voucher.brand}
                           {o.voucher.provider === 'mock' ? ' · mock supplier' : ''}
                         </div>
-                        {o.voucher.link ? (
-                          <a className="link text-sm" href={o.voucher.link} target="_blank" rel="noreferrer">
-                            Redeem reward
-                          </a>
-                        ) : (
-                          <span className="font-mono text-sm">{o.voucher.code ?? o.voucher.reward_id}</span>
-                        )}
-                        {o.voucher.code && o.voucher.link && (
-                          <div className="font-mono text-xs muted">{o.voucher.code}</div>
-                        )}
                         {o.voucher.test_mode && <div className="text-xs text-amber-300/80">test reward</div>}
                       </>
                     ) : (

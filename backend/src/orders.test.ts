@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { approvalMessage, ESCROW_STATE, quoteTypedData, type OrderView, type RawRecords } from '@axion402/core';
 import { recoverTypedDataAddress, type Hex } from 'viem';
 import { generatePrivateKey, privateKeyToAccount, type PrivateKeyAccount } from 'viem/accounts';
+import { claimAgent, claimMessage, createAgent } from './agents';
 import { loadConfig } from './config';
 import { buildContext } from './context';
 import { openDb } from './db';
@@ -239,6 +240,55 @@ describe('orders', () => {
     const row = await t.ctx.orders.load(created.order_id);
     expect(row?.reward_id).toBe(r.body.voucher.reward_id);
     expect(row?.card_token).toBeNull();
+  });
+
+  it('only exposes redemption details to the wallet recorded on the order or its verified dashboard account', async () => {
+    const t = await setup();
+    const input = { amount_usd: '10.00', product: 'voucher', sku: 'stripe-us-10' };
+    const key = crypto.randomUUID();
+    const { body: created } = await t.call('POST', '/v1/orders', input, { key });
+    await t.pay(created);
+    const orderPath = `/v1/orders/${created.order_id}`;
+    await t.call('POST', `${orderPath}/confirm`, {});
+    t.chain.mine();
+
+    const delivered = await t.call('POST', `${orderPath}/confirm`, {});
+    expect(delivered.body.voucher).toMatchObject({
+      link: expect.stringMatching(/^https:\/\/gift\.test\/redeem\//),
+      code: expect.stringMatching(/^MOCK-/),
+    });
+    const voucher = delivered.body.voucher;
+    const masked = { brand: 'Stripe', rail: 'voucher', link: null, code: null };
+    const publicResponse = await t.handle(new Request(`http://test.local/v1/agents/${AGENT}`));
+    expect(publicResponse.status).toBe(200);
+    const publicBody = await publicResponse.json();
+    expect(publicBody.orders[0]).toMatchObject({ phase: 'ready', voucher: masked });
+    expect((await t.call('GET', orderPath)).body.voucher).toEqual(voucher);
+    expect((await t.call('GET', '/v1/orders')).body.orders[0].voucher).toEqual(voucher);
+    expect((await t.call('POST', '/v1/orders', input, { key })).body.voucher).toEqual(voucher);
+
+    const linkAgent = async (user: string, wallet?: PrivateKeyAccount) => {
+      const { claim_code } = await createAgent(t.ctx, user, {
+        label: 'Shopper', ens_name: AGENT, card_cap_usd: '20', daily_cap_usd: '50',
+      });
+      if (wallet) {
+        await claimAgent(t.ctx, {
+          code: claim_code,
+          address: wallet.address,
+          signature: await wallet.signMessage({ message: claimMessage(claim_code, wallet.address) }),
+        });
+      }
+      return (await t.ctx.orders.listForAccountOwner(user))[0]?.voucher;
+    };
+    expect(await linkAgent('owner', t.agent)).toEqual(voucher);
+    expect(await linkAgent('unverified')).toMatchObject(masked);
+    expect(await linkAgent('other-account', t.owner)).toMatchObject(masked);
+
+    t.ens.set(AGENT, t.owner.address, { status: 'active', cardCap: '20', dailyCap: '50' });
+    expect((await t.call('GET', orderPath, undefined, { as: t.owner })).body.voucher).toMatchObject(masked);
+    expect((await t.call('GET', '/v1/orders', undefined, { as: t.owner })).body.orders[0].voucher).toMatchObject(masked);
+    expect((await t.call('POST', '/v1/orders', input, { key, as: t.owner })).body.voucher).toMatchObject(masked);
+    expect((await t.ctx.orders.listForAccountOwner('owner'))[0]?.voucher).toEqual(voucher);
   });
 
   it('routes a card-only website to the exact-amount Virtual Visa rail', async () => {

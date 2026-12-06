@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 import { getContext, listAgents } from '@axion402/backend';
 import type { OrderView } from '@axion402/core';
 import { Card, DrawerShell, EmptyState, Field, FilterChips, OrderBadge, PageHeader, SearchBox, type Tone } from '@/app/components/dashboard/ui';
-import { RULE_LABEL, accountOrders, isInFlight, shownPhase } from '@/app/lib/dashboard';
+import { RULE_LABEL, isInFlight, shownPhase } from '@/app/lib/dashboard';
 import { SEPOLIA_EXPLORER, timeAgo } from '@/app/lib/format';
 import { getCurrentUser } from '@/app/lib/session';
 
@@ -34,8 +34,7 @@ export default async function OrdersPage({ searchParams }: Search) {
   if (!user) redirect('/login?next=/dashboard/orders');
   const { status = 'all', q = '', order } = await searchParams;
   const ctx = await getContext();
-  const agents = await listAgents(ctx, user.id);
-  const orders = await accountOrders(ctx, agents);
+  const [agents, orders] = await Promise.all([listAgents(ctx, user.id), ctx.orders.listForAccountOwner(user.id)]);
   const now = Date.now();
   const labelOf = (name: string) => agents.find((a) => a.ens_name === name)?.label ?? name;
 

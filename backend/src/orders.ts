@@ -32,6 +32,7 @@ import {
 } from '@axion402/core';
 import { getAddress, isAddressEqual, toHex, verifyMessage, type Address, type Hex } from 'viem';
 import { randomBytes } from 'node:crypto';
+import { listAgents } from './agents';
 import type { Chain } from './chain';
 import { withLease, type Db, type DbRow } from './db';
 import type { AgentSnapshot, EnsReader } from './ens';
@@ -201,7 +202,7 @@ export class OrderService {
     return Number(r.rows[0]?.spent ?? 0);
   }
 
-  async view(row: OrderRow): Promise<OrderView> {
+  private async view(row: OrderRow, rewardBuyer?: Address | null): Promise<OrderView> {
     let decision: DecisionView | null = null;
     if (row.decision_id !== null) {
       const r = await this.db.execute({ sql: 'SELECT * FROM decisions WHERE id = ?', args: [row.decision_id] });
@@ -239,14 +240,15 @@ export class OrderService {
             test_mode: this.d.issuer.testMode,
           }
         : null;
+    const canRedeem = rewardBuyer != null && isAddressEqual(rewardBuyer, row.agent_address);
     const voucher =
       row.phase === 'ready' && row.reward_id
         ? {
             rail: row.reward_rail ?? (row.reward_product_id === VIRTUAL_VISA_PRODUCT_ID ? 'virtual_card' : 'voucher'),
             brand: row.reward_brand ?? (row.reward_rail === 'virtual_card' ? VIRTUAL_VISA_BRAND : 'Gift card'),
             reward_id: row.reward_id,
-            link: row.reward_link,
-            code: row.reward_code,
+            link: canRedeem ? row.reward_link : null,
+            code: canRedeem ? row.reward_code : null,
             product_id: row.reward_product_id,
             provider: row.reward_provider ?? this.d.vouchers?.name ?? 'mock',
             test_mode: this.d.vouchers?.testMode ?? true,
@@ -286,7 +288,7 @@ export class OrderService {
     const fingerprint = bodyHash(canonicalJson(body));
 
     const replay = await this.findByIdempotency(snapshot.name, idempotencyKey);
-    if (replay) return this.replayResult(replay, fingerprint);
+    if (replay) return this.replayResult(replay, fingerprint, snapshot.address);
 
     const now = this.now();
     const since = now - DAY_MS;
@@ -361,7 +363,7 @@ export class OrderService {
       // Same idempotency key raced in from a parallel request.
       if (e instanceof Error && /UNIQUE/i.test(e.message)) {
         const again = await this.findByIdempotency(snapshot.name, idempotencyKey);
-        if (again) return this.replayResult(again, fingerprint);
+        if (again) return this.replayResult(again, fingerprint, snapshot.address);
       }
       throw e;
     }
@@ -389,12 +391,12 @@ export class OrderService {
     return r.rows[0] ? toRow(r.rows[0]) : null;
   }
 
-  private async replayResult(row: OrderRow, fingerprint: string): Promise<{ status: number; view: OrderView }> {
+  private async replayResult(row: OrderRow, fingerprint: string, rewardBuyer: Address | null): Promise<{ status: number; view: OrderView }> {
     if (row.request_fingerprint !== fingerprint) {
       throw new AxionError('idempotency_conflict', 'This Idempotency-Key was already used with a different request');
     }
     const status = row.phase === 'awaiting_payment' ? 402 : row.phase === 'awaiting_approval' ? 202 : 200;
-    return { status, view: await this.view(row) };
+    return { status, view: await this.view(row, rewardBuyer) };
   }
 
   private async recordDecision(
@@ -423,7 +425,7 @@ export class OrderService {
 
   async get(snapshot: AgentSnapshot, id: string): Promise<OrderView> {
     const row = await this.loadOwned(snapshot, id);
-    return this.view(await this.advance(row.id, false));
+    return this.view(await this.advance(row.id, false), snapshot.address);
   }
 
   async confirm(snapshot: AgentSnapshot, id: string, txHash: Hex | undefined): Promise<OrderView> {
@@ -434,7 +436,7 @@ export class OrderService {
         args: [txHash.toLowerCase(), this.now(), row.id],
       });
     }
-    return this.view(await this.advance(row.id, true));
+    return this.view(await this.advance(row.id, true), snapshot.address);
   }
 
   async card(snapshot: AgentSnapshot, id: string): Promise<CardDetails> {
@@ -446,11 +448,28 @@ export class OrderService {
   }
 
   async list(agentName: string, limit = 20): Promise<OrderView[]> {
+    return this.listOrders(agentName, limit);
+  }
+
+  async listForBuyer(snapshot: AgentSnapshot, limit = 20): Promise<OrderView[]> {
+    return this.listOrders(snapshot.name, limit, snapshot.address);
+  }
+
+  /** The signed-in account must have a wallet-signed claim for the wallet recorded on the order. */
+  async listForAccountOwner(userId: string, limit = 100): Promise<OrderView[]> {
+    const agents = await listAgents({ db: this.db, now: this.now }, userId);
+    const lists = await Promise.all(agents.map((agent) =>
+      this.listOrders(agent.ens_name, limit, agent.claimed_at !== null ? agent.address : null),
+    ));
+    return lists.flat().sort((a, b) => b.created_at - a.created_at);
+  }
+
+  private async listOrders(agentName: string, limit: number, rewardBuyer?: Address | null): Promise<OrderView[]> {
     const r = await this.db.execute({
       sql: 'SELECT * FROM orders WHERE agent_name = ? ORDER BY created_at DESC LIMIT ?',
       args: [agentName, Math.min(Math.max(limit, 1), 100)],
     });
-    return Promise.all(r.rows.map((row) => this.view(toRow(row))));
+    return Promise.all(r.rows.map((row) => this.view(toRow(row), rewardBuyer)));
   }
 
   async budget(snapshot: AgentSnapshot): Promise<BudgetView> {
