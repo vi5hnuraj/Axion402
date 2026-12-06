@@ -1,0 +1,18 @@
+{
+  "baseUrl": "https://axion402-lithic.ajnasnb.workers.dev",
+  "agent": "rehearsal.axion402.eth",
+  "payer": "0x575084CAC019B287Bf720B891B926FAf10bcA3E0",
+  "router": "0x7E4f6c5e954Da5c61B3423D81E2277431Ac043f3",
+  "checkoutOrder": "0x6c2ebe349f66083334d2d9bc784beb67ac882cde6be53fc1d2048e15748413a3",
+  "checkoutFunding": "0x7125114cdc0b86bdce9f0de9b7457bac19c2e9170b7f5dd4eb43d6857afe50df",
+  "checkoutPayment": "0xa10a309303fdf2221ffb83ec7ac9fc03efc6c5683a1ed2a8e9da9ad6bb8bd5b2",
+  "settlement": "0x5968cb09749d1779f62636bf397badc53fd08a5fbe0dcf4d0e61f01d3bec30d9",
+  "capChange": "0xde1c6a140c0a2c29e57cf618b4f3ee76def0ca7dc9335ff9198d33345d8d704d",
+  "refundOrder": "0x4b809f7a5a70361a198aae62b1f6431e26769636c1dcd602c9dd9adbe3fd2b8a",
+  "refundFunding": "0x4114189c40e0877550773b0bc24d7ef0f94f83ba98e4867a6ab024ce279214ff",
+  "refundPayment": "0x5a57f4b35f25b718fc7725a4dda54baf7b68c438d2d5d6d1b466732a2a58aa21",
+  "refund": "0x0fa1726d17c2e6ed5e1b7a0bf68c016c505ebb9ef90a2728b849307093420593",
+  "capRestored": "0xcdff42d1bea3f07761054f8741cf94bfc700b2607db850f9b35ebedb6ad70539",
+  "decisionBlock": 12281729,
+  "cardLast4": "9918"
+}

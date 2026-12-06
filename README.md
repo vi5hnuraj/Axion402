@@ -4,9 +4,15 @@ An AI agent funds a test-card purchase with crypto. The owner sets spending rule
 
 ## ENS prize demo
 
+The current [video and recording script](demo/video/README.md) follow `rehearsal.axion402.eth` through two $0.50 purchases. ENS identifies the agent and supplies the owner’s current limits. The agent uses Uniswap to buy the exact USDC shortfall. Sepolia escrow can settle the payment after Lithic issues a sandbox card or send the funds back when the ENS recheck blocks issuance. The first order cleared checkout. The second returned all 0.50 USDC after the owner lowered the cap to $0.01. [Live agent dashboard](https://axion402-lithic.ajnasnb.workers.dev/agents/rehearsal.axion402.eth) · [Demo shop receipts](https://axion402-lithic.ajnasnb.workers.dev/demo-store) · [Rehearsal proof manifest](demo/rehearsal-proof.json)
+
+Run `npm install` and `npm run demo:verify -- --rehearsal` to check both exact-output swaps, escrow settlement, ENS cap writes, and the full refund using public Sepolia receipts. To run the workflow with a new authorized agent, use `npm run e2e -- --expect-issuer lithic-sandbox --expect-swap --lower-cap`. The live run needs a funded Sepolia test wallet, its ENS owner key for the cap write, and the dedicated Lithic sandbox Worker.
+
+### Original ENS prize verification
+
 The **Lithic sandbox demo** runs on a dedicated Cloudflare Worker with its own D1 database. It uses the Sepolia escrow and `shopper.axion402.eth`. Lithic approved the $0.50 sticker-pack authorization and declined a second $0.50 charge after the card reached its spend limit. The second order was blocked before card issuance after the owner lowered the ENS cap. Sepolia returned all 0.50 test USDC, and the owner restored the $2.00 cap. The card authorization stays in the Lithic sandbox.
 
-[Live Lithic dashboard](https://axion402-lithic.ajnasnb.workers.dev/agents/shopper.axion402.eth) · [Lithic checkout receipts](https://axion402-lithic.ajnasnb.workers.dev/demo-store) · [Supporting evidence PDF](demo/axion402-ens-support.pdf) · [Recording script](demo/voiceover.txt) · [Editable picture cut](demo/video/README.md)
+[Live Lithic dashboard](https://axion402-lithic.ajnasnb.workers.dev/agents/shopper.axion402.eth) · [Lithic checkout receipts](https://axion402-lithic.ajnasnb.workers.dev/demo-store) · [Supporting evidence PDF](demo/axion402-ens-support.pdf)
 
 | Step | Public Sepolia evidence |
 |---|---|

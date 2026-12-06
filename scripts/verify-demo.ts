@@ -4,6 +4,7 @@ import { escrowAbi, RECORD_KEYS } from '@axion402/core';
 import { createPublicClient, decodeFunctionData, fallback, http, isHex, namehash, parseAbi, parseEventLogs } from 'viem';
 import { sepolia } from 'viem/chains';
 import lithicProof from '../demo/lithic-proof.json';
+import rehearsalProof from '../demo/rehearsal-proof.json';
 
 const originalDemo = {
   agent: 'shopper.axion402.eth',
@@ -18,7 +19,11 @@ const originalDemo = {
   capRestored: '0x356ccbaa938b7f0fa07d6764cd26f4c538db6471b87eeee3dc8fad0499f9171c',
 } as const;
 const useLithicProof = process.argv.includes('--lithic');
-const demo = useLithicProof ? { ...originalDemo, ...lithicProof } : originalDemo;
+const useRehearsalProof = process.argv.includes('--rehearsal');
+assert.ok(!(useLithicProof && useRehearsalProof), 'Choose either --lithic or --rehearsal');
+const rehearsal = useRehearsalProof ? rehearsalProof : null;
+const proof = rehearsal ?? (useLithicProof ? lithicProof : null);
+const demo = { ...originalDemo, ...proof };
 
 const rpc = createPublicClient({
   chain: sepolia,
@@ -52,9 +57,9 @@ async function main() {
   assert.equal(settled.args.orderId, checkout.args.orderId);
   assert.equal(refunded.args.orderId, blocked.args.orderId);
   assert.notEqual(checkout.args.orderId, blocked.args.orderId);
-  if (useLithicProof) {
-    assert.equal(checkout.args.orderId, lithicProof.checkoutOrder);
-    assert.equal(blocked.args.orderId, lithicProof.refundOrder);
+  if (proof) {
+    assert.equal(checkout.args.orderId, proof.checkoutOrder);
+    assert.equal(blocked.args.orderId, proof.refundOrder);
   }
   for (const { args } of [checkout, settled, blocked, refunded]) assert.equal(args.amount, demo.amount);
   assert.equal(refunded.args.payer, blocked.args.payer);
@@ -81,6 +86,31 @@ async function main() {
   const transfers = parseEventLogs({ abi: erc20, eventName: 'Transfer', logs: refund.logs.filter(({ address }) => address.toLowerCase() === token.toLowerCase()) });
   assert.ok(transfers.some(({ args }) => args.from.toLowerCase() === demo.escrow.toLowerCase() &&
     args.to === demo.payer && args.value === demo.amount), 'Expected a full test USDC transfer back to the payer');
+
+  if (rehearsal) {
+    const decisionBlock = BigInt(rehearsal.decisionBlock);
+    assert.ok(refundPayment.blockNumber <= decisionBlock && decisionBlock <= refund.blockNumber);
+    assert.equal(await rpc.getEnsText({ name: rehearsal.agent, key: RECORD_KEYS.cardCap, blockNumber: decisionBlock }), '0.01');
+    await Promise.all(([
+      [rehearsal.checkoutFunding, checkoutPayment.blockNumber],
+      [rehearsal.refundFunding, capChange.blockNumber],
+    ] as const).map(async ([hash, before]) => {
+      assert.ok(isHex(hash) && hash.length === 66, `Invalid swap hash: ${hash}`);
+      const swap = await rpc.getTransactionReceipt({ hash });
+      assert.equal(swap.status, 'success', `Uniswap swap ${hash} did not succeed`);
+      assert.equal(swap.from.toLowerCase(), demo.payer.toLowerCase(), 'Unexpected swap payer');
+      assert.equal(swap.to?.toLowerCase(), rehearsal.router.toLowerCase(), 'Unexpected Uniswap router');
+      assert.ok(swap.blockNumber <= before, 'Swap happened after the recorded order step');
+      const funding = parseEventLogs({
+        abi: erc20,
+        eventName: 'Transfer',
+        logs: swap.logs.filter(({ address }) => address.toLowerCase() === token.toLowerCase()),
+      });
+      assert.ok(funding.some(({ args }) => args.to === demo.payer && args.value === demo.amount),
+        `Expected exactly 0.50 test USDC from swap ${hash}`);
+    }));
+    console.log('PASS  Both Uniswap swaps delivered exactly 0.50 test USDC before their respective order steps');
+  }
 
   console.log(`PASS  $0.50 escrow settlement for checkout order ${checkout.args.orderId}`);
   console.log(`PASS  ENS cap changed to $0.01 before the second payment and restored to $2.00`);
