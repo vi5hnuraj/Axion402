@@ -38,7 +38,7 @@ export default async function AgentDetailPage({ params }: Params) {
     if (e instanceof AxionError && e.code === 'not_found') notFound();
     throw e;
   });
-  const [status, orders, decisions] = await Promise.all([agentStatus(ctx, agent), ctx.orders.list(agent.ens_name, 100), ctx.orders.decisions(agent.ens_name, 12)]);
+  const [status, orders, decisions] = await Promise.all([agentStatus(ctx, agent), ctx.orders.listForAgent(agent, 100), ctx.orders.decisions(agent.ens_name, 12, agent.claimed_at !== null ? agent.address : null)]);
   const now = Date.now();
   const delivered = orders.filter((o) => o.phase === 'ready');
   const totalSpent = delivered.reduce((s, o) => s + Number(o.amount_usd), 0);

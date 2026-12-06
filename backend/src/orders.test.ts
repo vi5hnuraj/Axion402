@@ -282,7 +282,10 @@ describe('orders', () => {
     };
     expect(await linkAgent('owner', t.agent)).toEqual(voucher);
     expect(await linkAgent('unverified')).toMatchObject(masked);
-    expect(await linkAgent('other-account', t.owner)).toMatchObject(masked);
+    // A second account linking a different wallet to the same ENS name sees none of its orders.
+    expect(await linkAgent('other-account', t.owner)).toBeUndefined();
+    expect(await t.ctx.orders.decisions(AGENT, 100, t.owner.address)).toEqual([]);
+    expect((await t.ctx.orders.decisions(AGENT, 100, t.agent.address)).length).toBeGreaterThan(0);
 
     t.ens.set(AGENT, t.owner.address, { status: 'active', cardCap: '20', dailyCap: '50' });
     expect((await t.call('GET', orderPath, undefined, { as: t.owner })).body.voucher).toMatchObject(masked);

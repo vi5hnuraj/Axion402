@@ -136,7 +136,7 @@ export function isInFlight(phase: string): boolean {
 
 /** Orders across the account's agents, newest first. */
 export async function accountOrders(ctx: AppContext, agents: OwnedAgent[], perAgent = 100): Promise<OrderView[]> {
-  const lists = await Promise.all(agents.map((a) => ctx.orders.list(a.ens_name, perAgent)));
+  const lists = await Promise.all(agents.map((a) => ctx.orders.listForAgent(a, perAgent)));
   return lists.flat().sort((a, b) => b.created_at - a.created_at);
 }
 
@@ -146,7 +146,7 @@ export interface AccountDecision extends AgentDecision {
 
 export async function accountDecisions(ctx: AppContext, agents: OwnedAgent[], perAgent = 100): Promise<AccountDecision[]> {
   const lists = await Promise.all(
-    agents.map(async (a) => (await ctx.orders.decisions(a.ens_name, perAgent)).map((d) => ({ ...d, agent: a.ens_name }) as AccountDecision)),
+    agents.map(async (a) => (await ctx.orders.decisions(a.ens_name, perAgent, a.claimed_at !== null ? a.address : null)).map((d) => ({ ...d, agent: a.ens_name }) as AccountDecision)),
   );
   return lists.flat().sort((a, b) => b.created_at - a.created_at);
 }

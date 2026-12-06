@@ -451,6 +451,12 @@ export class OrderService {
     return this.listOrders(agentName, limit);
   }
 
+  /** Orders for a dashboard agent: once its wallet is linked, only orders that wallet paid. */
+  async listForAgent(agent: { ens_name: string; address: Address | null; claimed_at: number | null }, limit = 100): Promise<OrderView[]> {
+    const wallet = agent.claimed_at !== null ? agent.address : null;
+    return this.listOrders(agent.ens_name, limit, undefined, wallet);
+  }
+
   async listForBuyer(snapshot: AgentSnapshot, limit = 20): Promise<OrderView[]> {
     return this.listOrders(snapshot.name, limit, snapshot.address);
   }
@@ -459,16 +465,27 @@ export class OrderService {
   async listForAccountOwner(userId: string, limit = 100): Promise<OrderView[]> {
     const agents = await listAgents({ db: this.db, now: this.now }, userId);
     const lists = await Promise.all(agents.map((agent) =>
-      this.listOrders(agent.ens_name, limit, agent.claimed_at !== null ? agent.address : null),
+      this.listOrders(
+        agent.ens_name,
+        limit,
+        agent.claimed_at !== null ? agent.address : null,
+        agent.claimed_at !== null ? agent.address : null,
+      ),
     ));
     return lists.flat().sort((a, b) => b.created_at - a.created_at);
   }
 
-  private async listOrders(agentName: string, limit: number, rewardBuyer?: Address | null): Promise<OrderView[]> {
-    const r = await this.db.execute({
-      sql: 'SELECT * FROM orders WHERE agent_name = ? ORDER BY created_at DESC LIMIT ?',
-      args: [agentName, Math.min(Math.max(limit, 1), 100)],
-    });
+  private async listOrders(agentName: string, limit: number, rewardBuyer?: Address | null, paidBy?: Address | null): Promise<OrderView[]> {
+    const capped = Math.min(Math.max(limit, 1), 100);
+    const r = paidBy
+      ? await this.db.execute({
+          sql: 'SELECT * FROM orders WHERE agent_name = ? AND lower(agent_address) = lower(?) ORDER BY created_at DESC LIMIT ?',
+          args: [agentName, paidBy, capped],
+        })
+      : await this.db.execute({
+          sql: 'SELECT * FROM orders WHERE agent_name = ? ORDER BY created_at DESC LIMIT ?',
+          args: [agentName, capped],
+        });
     return Promise.all(r.rows.map((row) => this.view(toRow(row), rewardBuyer)));
   }
 
@@ -828,11 +845,17 @@ export class OrderService {
 
   // ---------------------------------------------------------------- public views
 
-  async decisions(agentName: string, limit = 20) {
-    const r = await this.db.execute({
-      sql: 'SELECT * FROM decisions WHERE agent_name = ? ORDER BY id DESC LIMIT ?',
-      args: [agentName, Math.min(Math.max(limit, 1), 100)],
-    });
+  async decisions(agentName: string, limit = 20, paidBy?: Address | null) {
+    const capped = Math.min(Math.max(limit, 1), 100);
+    const r = paidBy
+      ? await this.db.execute({
+          sql: 'SELECT * FROM decisions WHERE agent_name = ? AND order_id IN (SELECT id FROM orders WHERE agent_name = ? AND lower(agent_address) = lower(?)) ORDER BY id DESC LIMIT ?',
+          args: [agentName, agentName, paidBy, capped],
+        })
+      : await this.db.execute({
+          sql: 'SELECT * FROM decisions WHERE agent_name = ? ORDER BY id DESC LIMIT ?',
+          args: [agentName, capped],
+        });
     return r.rows.map((d) => ({
       id: Number(d.id),
       order_id: d.order_id === null ? null : String(d.order_id),
