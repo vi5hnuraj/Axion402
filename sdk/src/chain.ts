@@ -43,7 +43,7 @@ export class Payer {
   readonly chainId: number;
   readonly escrow: Address;
   private usdcAddress: Address | null = null;
-  private approvalBlock: bigint | undefined;
+  private confirmedBlock: bigint | undefined;
 
   constructor(o: PayerOptions) {
     const chain = chainFor(o.chainId, o.rpcUrl);
@@ -66,16 +66,25 @@ export class Payer {
   }
 
   async usdcBalance(): Promise<bigint> {
-    return this.pub.readContract({ address: await this.usdc(), abi: erc20Abi, functionName: 'balanceOf', args: [this.account.address] });
+    const address = await this.usdc();
+    return this.readConfirmedState((blockNumber) => this.pub.readContract({
+      address,
+      abi: erc20Abi,
+      functionName: 'balanceOf',
+      args: [this.account.address],
+      blockNumber,
+    }));
   }
 
   async allowance(): Promise<bigint> {
-    return this.pub.readContract({
-      address: await this.usdc(),
+    const address = await this.usdc();
+    return this.readConfirmedState((blockNumber) => this.pub.readContract({
+      address,
       abi: erc20Abi,
       functionName: 'allowance',
       args: [this.account.address, this.escrow],
-    });
+      blockNumber,
+    }));
   }
 
   /** Lets the escrow pull USDC. Done once; the escrow only ever pulls the amount of a signed quote. */
@@ -88,7 +97,7 @@ export class Payer {
       account: this.account,
     });
     const hash = await this.wallet.writeContract(request);
-    this.approvalBlock = (await this.waitForReceipt(hash)).blockNumber;
+    await this.waitFor(hash);
     return hash;
   }
 
@@ -113,26 +122,22 @@ export class Payer {
 
   /** Sends pay(orderId, amount, expiry, signature). Returns once the transaction is broadcast. */
   async pay(orderId: Hex, p: PaymentInstructions): Promise<Hex> {
-    // Simulate against a numbered block that already includes our confirmed approval.
-    // A load-balanced RPC may otherwise resolve "latest" on a node one block behind.
-    let blockNumber = this.approvalBlock;
-    if (blockNumber !== undefined) {
-      const latest = await this.pub.getBlockNumber();
-      if (latest > blockNumber) blockNumber = latest;
-    }
-    const { request } = await this.pub.simulateContract({
-      address: this.escrow,
-      abi: escrowAbi,
-      functionName: 'pay',
-      args: [orderId, BigInt(p.amount), BigInt(p.expiry), p.signature],
-      account: this.account,
-      blockNumber,
-    });
-    if (blockNumber === undefined) return this.wallet.writeContract(request);
+    const request = await this.readConfirmedState(async (blockNumber) => {
+      const { request } = await this.pub.simulateContract({
+        address: this.escrow,
+        abi: escrowAbi,
+        functionName: 'pay',
+        args: [orderId, BigInt(p.amount), BigInt(p.expiry), p.signature],
+        account: this.account,
+        blockNumber,
+      });
+      if (blockNumber === undefined) return request;
 
-    // Use that same state for the gas estimate so the wallet never re-estimates at a stale head.
-    const estimate = await this.pub.estimateContractGas({ ...request, blockNumber });
-    return this.wallet.writeContract({ ...request, gas: estimate + estimate / 5n });
+      // Use the simulated block for gas as well so signing does not trigger a fresh estimate.
+      const estimate = await this.pub.estimateContractGas({ ...request, blockNumber });
+      return { ...request, gas: estimate + estimate / 5n };
+    });
+    return this.wallet.writeContract(request);
   }
 
   /**
@@ -153,19 +158,40 @@ export class Payer {
   }
 
   async waitFor(hash: Hex): Promise<void> {
-    await this.waitForReceipt(hash);
-  }
-
-  private async waitForReceipt(hash: Hex) {
     const receipt = await this.pub.waitForTransactionReceipt({ hash, timeout: 180_000 });
     if (receipt.status !== 'success') throw new Error(`Transaction ${hash} reverted`);
-    return receipt;
+    this.noteConfirmedBlock(receipt.blockNumber);
+  }
+
+  private noteConfirmedBlock(block: bigint): void {
+    if (this.confirmedBlock === undefined || block > this.confirmedBlock) this.confirmedBlock = block;
+  }
+
+  // A load-balanced RPC may route a read to a node behind the receipt or reported head.
+  // Retry only state reads at a known block. The transaction is broadcast after this returns.
+  private async readConfirmedState<T>(read: (blockNumber?: bigint) => Promise<T>): Promise<T> {
+    const confirmed = this.confirmedBlock;
+    if (confirmed === undefined) return read();
+    const latest = await this.pub.getBlockNumber();
+    let blockNumber = latest > confirmed ? latest : confirmed;
+    const retryDelays = [250, 750, 2_000, 4_000];
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await read(blockNumber);
+      } catch (error) {
+        const delay = retryDelays[attempt];
+        if (delay === undefined || !(error instanceof Error) || !/block not found|header not found|unknown block/i.test(error.message)) throw error;
+        blockNumber = confirmed;
+        await new Promise((resolve) => setTimeout(resolve, delay));
+      }
+    }
   }
 
   /** 'success' | 'reverted' | 'pending' | 'unknown' for a transaction the agent sent earlier. */
   async txStatus(hash: Hex): Promise<'success' | 'reverted' | 'pending' | 'unknown'> {
     try {
       const r = await this.pub.getTransactionReceipt({ hash });
+      this.noteConfirmedBlock(r.blockNumber);
       return r.status === 'success' ? 'success' : 'reverted';
     } catch {
       try {
