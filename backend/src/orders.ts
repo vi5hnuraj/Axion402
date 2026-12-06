@@ -263,6 +263,7 @@ export class OrderService {
       agent: snapshot.records,
       parent: snapshot.parent,
       spentTodayCents: spent,
+      merchant: body.merchant,
     });
     const decisionId = await this.recordDecision(snapshot, amountCents, decision, null);
 
@@ -436,6 +437,7 @@ export class OrderService {
       card_cap_usd: formatUsd(limits.cardCapCents),
       daily_cap_usd: formatUsd(limits.dailyCapCents),
       approve_above_usd: limits.approveAboveCents === null ? null : formatUsd(limits.approveAboveCents),
+      merchant_hosts: limits.merchantHosts,
       spent_24h_usd: formatUsd(spent),
       remaining_24h_usd: formatUsd(Math.max(0, limits.dailyCapCents - spent)),
       block_number: snapshot.blockNumber?.toString() ?? null,
@@ -488,6 +490,7 @@ export class OrderService {
       agent: snapshot.records,
       parent: snapshot.parent,
       spentTodayCents: spentOthers,
+      merchant: row.merchant,
     });
     if (decision.decision === 'blocked') {
       await this.recordDecision(snapshot, row.amount_cents, decision, row.id);
@@ -669,6 +672,7 @@ export class OrderService {
       agent: snapshot.records,
       parent: snapshot.parent,
       spentTodayCents: await this.spentSince(o.agent_name, this.now() - DAY_MS, o.id),
+      merchant: o.merchant,
     });
     // A quote may already have been released through the approval flow.
     if (decision.decision !== 'blocked') return null;

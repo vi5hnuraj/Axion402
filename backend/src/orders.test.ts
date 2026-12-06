@@ -132,6 +132,18 @@ describe('orders', () => {
     expect(r.body.error.rule).toBe('daily_cap');
   });
 
+  it('refuses an unlisted merchant before producing a quote and exposes the effective list', async () => {
+    const t = await setup({ records: { merchants: 'shop.test, other.test' } });
+    t.ens.update('alice.eth', { merchants: 'shop.test' });
+    const budget = await t.call('GET', '/v1/budget');
+    expect(budget.body.merchant_hosts).toEqual(['shop.test']);
+
+    const blocked = await t.call('POST', '/v1/orders', { amount_usd: '5.00', merchant: 'other.test' }, { key: crypto.randomUUID() });
+    expect(blocked.status).toBe(403);
+    expect(blocked.body.error.rule).toBe('merchant_not_allowed');
+    expect((await t.order('5.00')).status).toBe(402);
+  });
+
   it('reports the live budget', async () => {
     const t = await setup();
     await t.order('12.00');
@@ -197,6 +209,7 @@ describe('orders', () => {
   it.each([
     { name: AGENT, records: { cardCap: '10' }, rule: 'card_cap' },
     { name: 'alice.eth', records: { dailyCap: '15' }, rule: 'daily_cap' },
+    { name: 'alice.eth', records: { merchants: 'other.test' }, rule: 'merchant_not_allowed' },
   ] as const)('refunds an existing quote when $name tightens the $rule', async ({ name, records, rule }) => {
     const t = await setup();
     expect((await t.order('5.00')).status).toBe(402);

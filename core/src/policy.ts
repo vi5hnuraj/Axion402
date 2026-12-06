@@ -12,6 +12,7 @@ export type PolicyRule =
   | 'amount_out_of_bounds'
   | 'card_cap'
   | 'daily_cap'
+  | 'merchant_not_allowed'
   | 'approval_required';
 
 export type PolicyOutcome = 'approved' | 'pending_approval' | 'blocked';
@@ -20,6 +21,7 @@ export interface EffectiveLimits {
   cardCapCents: number;
   dailyCapCents: number;
   approveAboveCents: number | null;
+  merchantHosts: string[] | null;
 }
 
 export interface PolicyDecision {
@@ -36,15 +38,21 @@ export interface PolicyInput {
   agent: RawRecords;
   parent: RawRecords | null;
   spentTodayCents: number;
+  merchant?: string | null;
   bounds?: { minCents: number; maxCents: number };
 }
 
 export function effectiveLimits(rules: AgentRules, ceiling: CeilingRules | null): EffectiveLimits {
   const min = (a: number, b: number | null | undefined) => (b === null || b === undefined ? a : Math.min(a, b));
+  const parentHosts = ceiling?.merchantHosts ?? null;
+  const merchantHosts = rules.merchantHosts && parentHosts
+    ? rules.merchantHosts.filter((host) => parentHosts.includes(host))
+    : rules.merchantHosts ?? parentHosts;
   return {
     cardCapCents: min(rules.cardCapCents, ceiling?.cardCapCents),
     dailyCapCents: min(rules.dailyCapCents, ceiling?.dailyCapCents),
     approveAboveCents: rules.approveAboveCents,
+    merchantHosts,
   };
 }
 
@@ -98,6 +106,13 @@ export function evaluatePolicy(input: PolicyInput): PolicyDecision {
       `$${formatUsd(amountCents)} would take the last 24 hours to $${formatUsd(spentTodayCents + amountCents)}, over the daily cap of $${formatUsd(limits.dailyCapCents)}`,
       ctx,
     );
+  }
+  const merchant = input.merchant?.toLowerCase();
+  if (limits.merchantHosts !== null && (!merchant || !limits.merchantHosts.includes(merchant))) {
+    const reason = merchant
+      ? `Merchant host "${merchant.slice(0, 120)}" is outside the ENS allowlist`
+      : 'This order needs a merchant host from the ENS allowlist';
+    return blocked('merchant_not_allowed', reason, ctx);
   }
   if (limits.approveAboveCents !== null && amountCents > limits.approveAboveCents) {
     return {

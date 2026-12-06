@@ -3,9 +3,10 @@
 //
 //   tsx scripts/ens-setup.ts agent shopper.alice.eth --address 0x… --card-cap 20 --daily-cap 50 [--approve-above 30 --approver 0x…]
 //   tsx scripts/ens-setup.ts status shopper.alice.eth paused|active
+//   tsx scripts/ens-setup.ts merchants shopper.alice.eth "shop.example, supplies.example"
 //   tsx scripts/ens-setup.ts service axion402.eth --api https://… --escrow 0x…
 //   tsx scripts/ens-setup.ts show shopper.alice.eth
-import { RECORD_KEYS, SERVICE_RECORD_KEYS } from '@axion402/core';
+import { RECORD_KEYS, SERVICE_RECORD_KEYS, parseMerchantHosts } from '@axion402/core';
 import { ViemEnsReader } from '@axion402/backend';
 import { getAddress, isAddress } from 'viem';
 import { arg, need, needKey } from './lib/env';
@@ -18,7 +19,7 @@ async function show(name: string) {
 
 async function main() {
   const [cmd, name, value] = process.argv.slice(2);
-  if (!cmd || !name) throw new Error('Usage: ens-setup.ts agent|status|service|show <name> …');
+  if (!cmd || !name) throw new Error('Usage: ens-setup.ts agent|status|merchants|service|show <name> …');
   if (cmd === 'show') return show(name);
 
   const c = ensClients(need('SEPOLIA_RPC_URL'), needKey('OWNER_PRIVATE_KEY'));
@@ -38,6 +39,13 @@ async function main() {
   if (cmd === 'status') {
     if (value !== 'active' && value !== 'paused') throw new Error('status must be active or paused');
     await write(RECORD_KEYS.status, value);
+    return show(name);
+  }
+  if (cmd === 'merchants') {
+    if (value === undefined) throw new Error('Pass a comma-separated list of hosts or an empty string to clear the record');
+    const hosts = value.trim() ? parseMerchantHosts(value) : [];
+    if (!hosts) throw new Error('Use checkout hosts such as shop.example, without URLs, paths, or wildcards');
+    await write(RECORD_KEYS.merchants, hosts.join(', '));
     return show(name);
   }
   if (cmd === 'service') {

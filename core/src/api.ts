@@ -137,6 +137,8 @@ export interface BudgetView {
   card_cap_usd: string;
   daily_cap_usd: string;
   approve_above_usd: string | null;
+  /** Effective allowed hosts, or null when neither ENS name restricts checkout destinations. */
+  merchant_hosts: string[] | null;
   spent_24h_usd: string;
   remaining_24h_usd: string;
   block_number: string | null;

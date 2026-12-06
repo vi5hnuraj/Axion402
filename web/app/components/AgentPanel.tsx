@@ -27,6 +27,7 @@ const RECORD_ROWS: RecordRow[] = [
   { field: 'status', label: 'Status', ceiling: true },
   { field: 'cardCap', label: 'Most for one card (USD)', ceiling: true },
   { field: 'dailyCap', label: 'Most in 24 hours (USD)', ceiling: true },
+  { field: 'merchants', label: 'Allowed merchant hosts', ceiling: true },
   { field: 'approveAbove', label: 'Approval needed above (USD)', ceiling: false },
   { field: 'approver', label: 'Approver', ceiling: false },
   { field: 'hold', label: 'Hold (set by the service)', ceiling: true },
@@ -59,6 +60,9 @@ function inEffect(field: RecordField, d: AgentResponse): string {
       return `$${b.card_cap_usd}`;
     case 'dailyCap':
       return `$${b.daily_cap_usd}`;
+    case 'merchants':
+      if (b.merchant_hosts == null) return 'Any host';
+      return b.merchant_hosts.length ? b.merchant_hosts.join(', ') : 'No hosts allowed';
     case 'approveAbove':
       return b.approve_above_usd ? `$${b.approve_above_usd}` : 'never';
     case 'approver':
@@ -96,6 +100,7 @@ function TxLink({ label, hash, explorer }: { label: string; hash: string | null;
 const ERROR_TEXT: Record<string, string> = {
   rejected_by_approver: 'Rejected by the approver.',
   approval_expired: 'Nobody approved it in time.',
+  merchant_not_allowed_before_issue: 'The ENS merchant rules blocked issuance and triggered a refund.',
 };
 
 function orderNote(o: OrderView, approver: string | null): string | null {
@@ -190,8 +195,8 @@ export default function AgentPanel({ name, service, chainId }: AgentPanelProps) 
             Text records the owner writes. The agent cannot change them.
             {data.parent && (
               <>
-                {' '}Records on <span className="font-mono">{data.parent.name}</span> act as ceilings: the lower cap wins,
-                and pausing the parent pauses every agent under it.
+                {' '}Records on <span className="font-mono">{data.parent.name}</span> can lower caps, restrict merchant hosts,
+                and pause agents under that name.
               </>
             )}
           </p>

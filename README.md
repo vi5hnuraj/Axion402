@@ -39,11 +39,14 @@ On the agent's name (e.g. `shopper.alice.eth`):
 | `axion.status` | `active` or `paused` |
 | `axion.card-cap` | most USD for one card |
 | `axion.daily-cap` | most USD in 24 hours, open orders included |
+| `axion.merchants` | optional comma-separated list of exact checkout hosts |
 | `axion.approve-above` | orders above this wait for the approver's signature |
 | `axion.approver` | the address allowed to approve (never the agent itself) |
 | `axion.hold` | set by the service through a role limited to this one record (below) |
 
-The same records on the parent name (`alice.eth`) act as ceilings: the lower cap wins, and pausing the parent pauses every agent under it. A missing or unreadable record refuses the order.
+The parent name (`alice.eth`) can lower caps or pause every agent under it. Missing required records or unreadable values block the order.
+
+Set `axion.merchants` on the agent or its parent with `npm run ens -- merchants shopper.alice.eth "shop.example, supplies.example"`. A host must appear in both lists when both are set. With neither list present, the agent keeps the existing checkout behavior. A malformed populated list blocks issuance. Axion402 checks the list when it quotes, after owner approval, and again before it issues a card. Removing a merchant after the quote can trigger an escrow refund. The SDK binds checkout to the order's host. Card-network merchant enforcement requires issuer authorization controls.
 
 The service's own name holds `axion.api` (the API URL) and `axion.escrow` (the contract address). The SDK ships with only the service's ENS name.
 

@@ -6,6 +6,7 @@ export const RECORD_KEYS = {
   status: 'axion.status',
   cardCap: 'axion.card-cap',
   dailyCap: 'axion.daily-cap',
+  merchants: 'axion.merchants',
   approveAbove: 'axion.approve-above',
   approver: 'axion.approver',
   hold: 'axion.hold',
@@ -27,6 +28,7 @@ export interface AgentRules {
   status: AgentStatus;
   cardCapCents: number;
   dailyCapCents: number;
+  merchantHosts: string[] | null;
   approveAboveCents: number | null;
   approver: Address | null;
   hold: string | null;
@@ -37,6 +39,7 @@ export interface CeilingRules {
   status: AgentStatus | null;
   cardCapCents: number | null;
   dailyCapCents: number | null;
+  merchantHosts: string[] | null;
   hold: string | null;
 }
 
@@ -49,6 +52,23 @@ const present = (v: string | null | undefined): v is string => typeof v === 'str
 function parseStatus(v: string): AgentStatus | null {
   const s = v.trim().toLowerCase();
   return (AGENT_STATUSES as readonly string[]).includes(s) ? (s as AgentStatus) : null;
+}
+
+/** Parse comma-separated hosts using the same host representation as SDK checkout. */
+export function parseMerchantHosts(value: string): string[] | null {
+  const hosts = new Set<string>();
+  for (const entry of value.split(',')) {
+    const host = entry.trim().toLowerCase();
+    if (host.length > 253 || !/^[a-z0-9.:[\]-]+$/.test(host)) return null;
+    try {
+      const url = new URL(`https://${host}`);
+      if (url.host !== host || url.hostname.endsWith('.')) return null;
+    } catch {
+      return null;
+    }
+    hosts.add(host);
+  }
+  return [...hosts];
 }
 
 /** Turns an agent's raw text records into rules. Missing or unreadable values refuse. */
@@ -64,6 +84,10 @@ export function parseAgentRules(raw: RawRecords): ParseResult<AgentRules> {
   if (cardCapCents === null) return corrupt('cardCap', raw.cardCap!);
   const dailyCapCents = tryParseUsd(raw.dailyCap!.trim());
   if (dailyCapCents === null) return corrupt('dailyCap', raw.dailyCap!);
+
+  const merchantRecord = raw.merchants?.trim();
+  const merchantHosts = merchantRecord ? parseMerchantHosts(merchantRecord) : null;
+  if (merchantRecord && merchantHosts === null) return corrupt('merchants', merchantRecord);
 
   let approveAboveCents: number | null = null;
   if (present(raw.approveAbove)) {
@@ -90,6 +114,7 @@ export function parseAgentRules(raw: RawRecords): ParseResult<AgentRules> {
       status,
       cardCapCents,
       dailyCapCents,
+      merchantHosts,
       approveAboveCents,
       approver,
       hold: present(raw.hold) ? raw.hold.trim() : null,
@@ -100,7 +125,7 @@ export function parseAgentRules(raw: RawRecords): ParseResult<AgentRules> {
 /** Turns a parent name's records into ceilings. A parent with no records sets no ceiling. */
 export function parseCeilingRules(raw: RawRecords | null): ParseResult<CeilingRules | null> {
   if (!raw) return { ok: true, rules: null };
-  const anySet = ['status', 'cardCap', 'dailyCap', 'hold'].some((f) => present(raw[f as RecordField]));
+  const anySet = (['status', 'cardCap', 'dailyCap', 'merchants', 'hold'] as const).some((field) => present(raw[field]));
   if (!anySet) return { ok: true, rules: null };
 
   let status: AgentStatus | null = null;
@@ -118,9 +143,12 @@ export function parseCeilingRules(raw: RawRecords | null): ParseResult<CeilingRu
     dailyCapCents = tryParseUsd(raw.dailyCap.trim());
     if (dailyCapCents === null) return corrupt('dailyCap', raw.dailyCap, 'parent ');
   }
+  const merchantRecord = raw.merchants?.trim();
+  const merchantHosts = merchantRecord ? parseMerchantHosts(merchantRecord) : null;
+  if (merchantRecord && merchantHosts === null) return corrupt('merchants', merchantRecord, 'parent ');
   return {
     ok: true,
-    rules: { status, cardCapCents, dailyCapCents, hold: present(raw.hold) ? raw.hold.trim() : null },
+    rules: { status, cardCapCents, dailyCapCents, merchantHosts, hold: present(raw.hold) ? raw.hold.trim() : null },
   };
 }
 

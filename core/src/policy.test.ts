@@ -14,15 +14,15 @@ const agent = (over: RawRecords = {}): RawRecords => ({
   ...over,
 });
 
-const decide = (amountCents: number, over: RawRecords = {}, parent: RawRecords | null = null, spentTodayCents = 0) =>
-  evaluatePolicy({ amountCents, agent: agent(over), parent, spentTodayCents });
+const decide = (amountCents: number, over: RawRecords = {}, parent: RawRecords | null = null, spentTodayCents = 0, merchant?: string) =>
+  evaluatePolicy({ amountCents, agent: agent(over), parent, spentTodayCents, merchant });
 
 describe('evaluatePolicy', () => {
   it('approves an order within every limit', () => {
     const d = decide(1200);
     expect(d.decision).toBe('approved');
     expect(d.rule).toBe('ok');
-    expect(d.limits).toEqual({ cardCapCents: 2000, dailyCapCents: 5000, approveAboveCents: null });
+    expect(d.limits).toEqual({ cardCapCents: 2000, dailyCapCents: 5000, approveAboveCents: null, merchantHosts: null });
   });
 
   it.each([
@@ -84,6 +84,25 @@ describe('evaluatePolicy', () => {
     expect(d.limits?.cardCapCents).toBe(1000);
     expect(decide(1200, {}, { dailyCap: '20' }, 1000).rule).toBe('daily_cap');
     expect(decide(1200, {}, {}).decision).toBe('approved');
+  });
+
+  it('requires an exact host from both merchant lists', () => {
+    const child = { merchants: 'shop.test, supplies.test' };
+    const parent = { merchants: 'shop.test, other.test' };
+    expect(decide(500, child, parent, 0, 'SHOP.TEST').limits?.merchantHosts).toEqual(['shop.test']);
+    expect(decide(500, child, parent, 0, 'SHOP.TEST').rule).toBe('ok');
+    for (const merchant of [undefined, 'supplies.test', 'other.test', 'sub.shop.test', 'shop.test.example', 'shop.test:8443']) {
+      expect(decide(500, child, parent, 0, merchant).rule).toBe('merchant_not_allowed');
+    }
+  });
+
+  it('uses a parent-only list and treats disjoint lists as denying every host', () => {
+    expect(decide(500, {}, { merchants: 'localhost:3000' }, 0, 'localhost:3000').rule).toBe('ok');
+    expect(decide(500, { merchants: 'other.test' }, { merchants: 'shop.test' }, 0, 'shop.test').limits?.merchantHosts).toEqual([]);
+  });
+
+  it.each(['https://shop.test', '*.shop.test', 'shop.test/path', 'user@shop.test', 'shop.test,'])('rejects a malformed ENS list containing %s', (merchants) => {
+    expect(decide(500, { merchants }, null, 0, 'shop.test').rule).toBe('policy_corrupt');
   });
 
   it('lets a paused or held parent stop every agent', () => {
