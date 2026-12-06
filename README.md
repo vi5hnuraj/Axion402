@@ -8,7 +8,7 @@ The **3:06 narrated demo** opens on an illustrative $12 checkout, then shows the
 
 | Demo step | Verified result |
 | --- | --- |
-| Single-use card | The built-in test issuer approved a $0.50 purchase and declined a second charge on the same card. [Test log](demo/ens-sepolia-retry.log) |
+| Single-use card | The built-in test issuer approved a $0.50 purchase and declined a second charge on the same card. [Sepolia run](#built-in-issuer-reference-run) |
 | Tremendous rewards | Separate $1.00 and $1.25 prepaid Visa sandbox orders settled on Sepolia. [First settlement](https://sepolia.etherscan.io/tx/0x2e24f8c59cb284af2183aefd4dde9b699891307b51d8456985668aa910b05985) · [Second settlement](https://sepolia.etherscan.io/tx/0x09fc4e968d16efcda3c2ee65510575c1be06019154397df3ee6553b5fff39d54) |
 | ENS cap change and refund | The cap dropped from $2.00 to $0.01 after the quote and before payment. Axion402 blocked reward issuance, and escrow returned all 1.00 USDC to the original wallet. [ENS write](https://sepolia.etherscan.io/tx/0xe3fa0cb313bf351eb9abb3152ee67a1282f439c3cfd71721f814d708546e4eac) · [Refund](https://sepolia.etherscan.io/tx/0xbf806baefd95bb17ce4c8200f3e96a83c8e4382f3562000cc00369e2fce35e2a) |
 
@@ -167,7 +167,7 @@ The service's own name holds `axion.api` (the API URL) and `axion.escrow` (the c
 | `evm/` | `AxionEscrow.sol` with 13 Hardhat tests and an Ignition deploy module |
 | `core/` | shared types: ENS record parsing, the policy function, request signing, the EIP-712 quote, API schemas, the escrow ABI |
 | `backend/` | the server library (no web framework): ENS reads, signed-request auth, the order lifecycle, chain client, card issuers (`issuer/`), voucher suppliers (`vouchers/`), the Uniswap proxy, the freeze role, the demo shop |
-| `web/` | Next.js app. `app/v1/[...path]` serves the agent API; `app/api/shop/*` is the demo shop's checkout; `app/api/auth/*` is sign-up, login, logout and the current user. Pages: the landing page, `/signup` and `/login`, `/agents/<name>` (live ENS rules, budget, orders, decisions and approver sign-off) and `/demo-store` (products, checkout and live receipts) |
+| `web/` | Next.js app. `app/v1/[...path]` serves the agent API; `app/api/shop/*` is the demo shop's checkout; `app/api/auth/*` is sign-up, login, logout and the current user. Pages: the landing page, `/signup` and `/login`, the signed-in `/dashboard`, `/agents/<name>` (live ENS rules, budget, orders, decisions and approver sign-off) and `/demo-store` (products, checkout and live receipts) |
 | `sdk/` | agent wallet, signed client, escrow payer, swap, resumable purchase, checkout, the `axion` CLI and the MCP server |
 | `gates/` | one-off checks against Sepolia, Uniswap and Tremendous |
 | `scripts/` | ENS setup, deploy parameters, the local and Sepolia end-to-end runs, the soak run |
@@ -176,7 +176,13 @@ The service's own name holds `axion.api` (the API URL) and `axion.escrow` (the c
 
 People can sign up with a username, email, and password, then sign in with their email and password. The agent API uses wallet signatures, and public agent pages read the agent’s ENS records.
 
-The signed-in dashboard has Overview, Agents, Orders, Approvals, and Decisions pages. Create an agent with its ENS name in the Agents page, then use the generated one-time setup command to link the agent wallet with `axion onboard`. The dashboard shows the wallet and order activity after linking. The owner writes the authoritative spending rules in ENS. The public dashboard and the Sepolia proof verifier are available without signing in.
+The signed-in dashboard has Overview, Agents, Orders, Approvals, Analytics, Merchants, Audit, Developers, and Settings pages. Sign-up needs no email code. Create an agent with its ENS name and limits from **New agent**, then give the agent the generated one-time setup command:
+
+```powershell
+npm run axion -- onboard --claim ax_<code> --url https://axion402.ajnasnb.workers.dev
+```
+
+The code works once and expires after 30 minutes. The setup panel updates live as the agent completes the handshake, links its wallet, and is checked against its ENS rules and balance. After linking, the dashboard shows only the orders and audit entries paid by that linked wallet, so a second account that adds the same ENS name with a different wallet sees none of the real owner's activity. If the ENS name points at a different wallet, the agent page says so, and that wallet's requests are refused. The owner writes the authoritative spending rules in ENS. The public dashboard and the Sepolia proof verifier are available without signing in.
 
 - Users and sessions live in the same database as orders (`users`, `sessions` and `login_failures` tables). Usernames are unique ignoring case, and so are emails.
 - Passwords are stored as salted scrypt hashes, never in clear.
@@ -329,10 +335,6 @@ An additional Uniswap-funded order returned all 0.50 USDC after the owner lowere
 
 For a live funding run, set `UNISWAP_API_KEY` on a Sepolia Worker and use a dedicated, authorized ENS agent holding gas ETH and less than 0.50 USDC. `npm run e2e -- --expect-swap --lower-cap` verifies the funding swap, card checkout, and refund after the cap is lowered.
 
-**Third integration candidate.** ParticleCS’s Bloxchain can enforce on-chain spending rules for a governed Sepolia funding account. A useful proof would allow the agent to fund an approved Axion402 order and show a second action rejected by the account’s policy. This needs separate agent and owner roles, a governed account, and successful transaction evidence. [ParticleCS prize criteria](https://ethglobal.com/events/agenticmarkets/prizes/particlecs)
+## Licence
 
-## Credits
-
-- Built during ETHGlobal Agentic Markets by the Axion402 team. Code was written with Claude Code (Anthropic) as a coding assistant, under the team's direction and review.
-
-MIT licence.
+Built during ETHGlobal Agentic Markets by the Axion402 team. MIT licence.
