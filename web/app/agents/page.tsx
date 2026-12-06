@@ -26,7 +26,7 @@ export default async function AgentsPage() {
       <h1 className="text-3xl font-bold tracking-tight">Agents</h1>
       <p className="mt-3 max-w-2xl text-zinc-300">
         Look up any agent by its ENS name. The page reads the agent’s rules from ENS and its orders from this server,
-        live. There is no sign-in: the rules are public ENS records, and only the name’s owner can change them.
+        live. Anyone can look an agent up: the rules are public ENS records, and only the name’s owner can change them.
       </p>
       <div className="mt-6">
         <AgentLookup initial={d.demoAgent} />

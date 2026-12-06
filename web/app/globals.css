@@ -38,6 +38,13 @@ a {
   color: var(--muted);
 }
 
+/* Large light headings, as on the landing page and the account pages. */
+.display {
+  font-weight: 300;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
 .link {
   color: #a5b4fc;
   text-decoration: underline;
