@@ -44,6 +44,13 @@ const Schema = z.object({
   CONFIRMATIONS: z.coerce.number().int().min(0).max(12).default(1),
   CRON_SECRET: optional(z.string()),
   HOLD_ENABLED: flag,
+  /** The agent featured on the landing page and in the local demo. */
+  DEMO_AGENT_NAME: optional(z.string()),
+  /** Local demo only: serve the agent's rules from memory instead of Sepolia ENS. */
+  ENS_FIXTURE: flag,
+  ENS_FIXTURE_AGENT_ADDRESS: optional(address),
+  ENS_FIXTURE_CARD_CAP: z.string().default('50'),
+  ENS_FIXTURE_DAILY_CAP: z.string().default('500'),
 });
 
 export type Config = z.infer<typeof Schema>;

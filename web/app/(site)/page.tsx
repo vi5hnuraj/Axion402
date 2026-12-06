@@ -6,7 +6,7 @@ import { getCurrentUser } from '@/app/lib/session';
 
 export const dynamic = 'force-dynamic';
 
-const BUILT_WITH = ['ENS', 'Uniswap API', 'USDC', 'Ethereum Sepolia', 'MCP'];
+const BUILT_WITH = ['ENS', 'Uniswap API', 'USDC', 'Ethereum Sepolia', 'Tremendous', 'MCP'];
 
 const STEPS = [
   ['Ask', 'The agent signs a request with its wallet. No API keys: the server checks the signature against the address in the agent’s ENS name.'],
@@ -69,7 +69,7 @@ export default async function Home() {
     {
       q: 'Can an agent buy gift cards?',
       a: tremendous
-        ? 'Yes. After escrow receives the payment and the ENS recheck passes, Tremendous issues a merchant gift card when its catalog supports the amount, or a prepaid Visa reward. The buyer and verified dashboard owner can open the private redemption link.'
+        ? 'Yes. After escrow receives the payment and the ENS recheck passes, Tremendous issues a merchant gift card when its catalog supports the amount, or a prepaid Visa reward; the buyer and the verified dashboard owner can open the private redemption link. Card orders use our own Axion single-use card instead.'
         : 'Yes. This deployment simulates gift cards and prepaid rewards. Voucher orders follow the same escrow and ENS checks as test-card orders.',
     },
     {

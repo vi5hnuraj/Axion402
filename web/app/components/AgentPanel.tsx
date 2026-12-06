@@ -243,9 +243,10 @@ export default function AgentPanel({ name, service, chainId }: AgentPanelProps) 
             Newest first. Card numbers never reach this page, only the last four digits.
           </p>
           <p className="mt-2 text-sm muted">
-            Voucher orders settle the same way: the agent pays USDC/ETH into the Axion402 treasury escrow, Axion402 buys the
-            reward from its Tremendous USD balance, and the order is fulfilled as a <span className="text-zinc-300">Brand Gift Card</span>{' '}
-            when the merchant has one, otherwise as an exact-amount <span className="text-zinc-300">Virtual Prepaid Visa Card</span>.
+            Orders are fulfilled one of two ways. The <span className="text-zinc-300">Axion single-use card</span> is our own
+            card rail: the issuer returns a card number capped at the order amount. A{' '}
+            <span className="text-zinc-300">Tremendous gift card / Prepaid Visa link</span> is our reward rail: Axion402 buys
+            the reward from its Tremendous balance and the order carries a reward id and a redemption link.
           </p>
         </div>
         {data.orders.length === 0 ? (
@@ -280,6 +281,7 @@ export default function AgentPanel({ name, service, chainId }: AgentPanelProps) 
                   <td className="whitespace-nowrap">
                     {o.card ? (
                       <>
+                        <div className="text-sm">Axion single-use card</div>
                         <span className="font-mono">
                           {o.card.brand} ···· {o.card.last4}
                         </span>
@@ -287,12 +289,10 @@ export default function AgentPanel({ name, service, chainId }: AgentPanelProps) 
                       </>
                     ) : o.voucher ? (
                       <>
-                        <div className="text-sm">
-                          {o.voucher.rail === 'virtual_card' ? 'Virtual Prepaid Visa Card' : 'Brand Gift Card'}
-                        </div>
+                        <div className="text-sm">Tremendous gift card / Prepaid Visa link</div>
                         <div className="text-xs muted">
                           {o.voucher.brand}
-                          {o.voucher.provider === 'mock' ? ' · mock supplier' : ''}
+                          {o.voucher.provider === 'mock' ? ' · mock supplier' : ' · via Tremendous'}
                         </div>
                         {o.voucher.test_mode && <div className="text-xs text-amber-300/80">test reward</div>}
                       </>

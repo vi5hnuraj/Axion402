@@ -19,6 +19,7 @@
     "test:evm": "npm run test -w evm",
     "check": "npm run typecheck && npm run test && npm run test:evm",
     "dev": "npm run dev -w web",
+    "dev:local": "tsx scripts/dev-local.ts",
     "build": "npm run build -w web",
     "axion": "tsx sdk/src/cli.ts",
     "e2e:local": "npm run build -w evm && tsx scripts/e2e-local.ts",

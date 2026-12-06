@@ -4,23 +4,21 @@ An AI agent funds a test-card purchase with crypto. The owner sets spending rule
 
 ## ENS prize demo
 
-The current [video and recording script](demo/video/README.md) follow `rehearsal.axion402.eth` through two $0.50 purchases. ENS identifies the agent and supplies the owner’s current limits. The agent uses Uniswap to buy the exact USDC shortfall. Sepolia escrow can settle the payment after Lithic issues a sandbox card or send the funds back when the ENS recheck blocks issuance. The first order cleared checkout. The second returned all 0.50 USDC after the owner lowered the cap to $0.01. [Live agent dashboard](https://axion402-lithic.ajnasnb.workers.dev/agents/rehearsal.axion402.eth) · [Demo shop receipts](https://axion402-lithic.ajnasnb.workers.dev/demo-store) · [Rehearsal proof manifest](demo/rehearsal-proof.json)
+The current [video and recording script](demo/video/README.md) follow `rehearsal.axion402.eth` through two $0.50 purchases. ENS identifies the agent and supplies the owner’s current limits. The agent uses Uniswap to buy the exact USDC shortfall. Sepolia escrow can settle the payment after our bundled test issuer returns a single-use card or send the funds back when the ENS recheck blocks issuance. The first order cleared checkout. The second returned all 0.50 USDC after the owner lowered the cap to $0.01. [Rehearsal proof manifest](demo/rehearsal-proof.json)
 
-Run `npm install` and `npm run demo:verify -- --rehearsal` to check both exact-output swaps, escrow settlement, ENS cap writes, and the full refund using public Sepolia receipts. To run the workflow with a new authorized agent, use `npm run e2e -- --expect-issuer lithic-sandbox --expect-swap --lower-cap`. The live run needs a funded Sepolia test wallet, its ENS owner key for the cap write, and the dedicated Lithic sandbox Worker.
+Run `npm install` and `npm run demo:verify -- --rehearsal` to check both exact-output swaps, escrow settlement, ENS cap writes, and the full refund using public Sepolia receipts. To run the workflow with a new authorized agent, use `npm run e2e -- --expect-swap --lower-cap`. The live run needs a funded Sepolia test wallet, its ENS owner key for the cap write, and a deployed Worker.
 
 ### Original ENS prize verification
 
-The **Lithic sandbox demo** runs on a dedicated Cloudflare Worker with its own D1 database. It uses the Sepolia escrow and `shopper.axion402.eth`. Lithic approved the $0.50 sticker-pack authorization and declined a second $0.50 charge after the card reached its spend limit. The second order was blocked before card issuance after the owner lowered the ENS cap. Sepolia returned all 0.50 test USDC, and the owner restored the $2.00 cap. The card authorization stays in the Lithic sandbox.
+The sandbox demo uses the Sepolia escrow and `shopper.axion402.eth`. The bundled test issuer approved the $0.50 sticker-pack authorization and declined a second $0.50 charge after the card reached its spend limit. The second order was blocked before card issuance after the owner lowered the ENS cap. Sepolia returned all 0.50 test USDC, and the owner restored the $2.00 cap.
 
-[Live Lithic dashboard](https://axion402-lithic.ajnasnb.workers.dev/agents/shopper.axion402.eth) · [Lithic checkout receipts](https://axion402-lithic.ajnasnb.workers.dev/demo-store) · [Supporting evidence PDF](demo/axion402-ens-support.pdf)
+[Supporting evidence PDF](demo/axion402-ens-support.pdf)
 
 | Step | Public Sepolia evidence |
 |---|---|
 | Order A funded and settled | [Payment](https://sepolia.etherscan.io/tx/0xd8f9c7265940d981d2a6f3fe49a35805dbd061b9dc5a29912306b1f350fbbfea) · [Settlement](https://sepolia.etherscan.io/tx/0x9bfe785174b3ef3df1f9d96c1f8122a959d340fec39800864fedc04b1ec3ce7a) |
 | Owner lowered the cap before Order B paid | [ENS write](https://sepolia.etherscan.io/tx/0xe6d173a036b4fd121587282598d0a8e998a7694e23c7cd2bef1ddf88221d9aa0) · [Payment](https://sepolia.etherscan.io/tx/0xa9c76c96c3c83744be7d773c51759cbece201b95a31a02db50421c7ada1ae2bb) |
 | Order B was refunded in full | [ENS decision block](https://sepolia.etherscan.io/block/12281506) · [Refund transfer](https://sepolia.etherscan.io/tx/0xd60c64c3fefc037318de64e3358c4f13936e74376a2f0168412f0c10db6104a5) · [Cap restored](https://sepolia.etherscan.io/tx/0x4a7a29dfea9faa2f0de7db612592301131eb9f05b381f565cb943e40b9f3f57b) |
-
-Run `npm install` and `npm run demo:verify -- --lithic` to verify the fixed transactions without keys or test funds. The [proof manifest](demo/lithic-proof.json) includes the full order and transaction IDs.
 
 ### Tremendous sandbox rewards
 
@@ -38,7 +36,6 @@ The deployed demo issued a $1 prepaid Visa reward under the existing $2 ENS cap.
 For local sandbox checks, set `VOUCHER_PROVIDER=tremendous`, `TREMENDOUS_API_KEY` to a `TEST_` key, and `TREMENDOUS_RECIPIENT_EMAIL` in the ignored `.env.local`. The sandbox URL is `https://testflight.tremendous.com/api/v2`, and reward orders use `LINK` delivery. The email is recipient metadata. Verify both products and idempotent retries with `npm run gate:tremendous -- --merchant amazon --amount 2500 --expect-product OKMHM2X2OHYV` and `npm run gate:tremendous -- --merchant example.com --amount 1200 --expect-product Q24BD9EZ332JT`. These checks omit the private links from their output.
 
 Run `npm run e2e:local -- --tremendous` to exercise both reward types with the sandbox API and the local escrow contract. To build the Cloudflare profile, set `CLOUDFLARE_ENV=tremendous` for `npm run build:vinext -w web`. Clear `CLOUDFLARE_ENV` before running `npm run deploy:vinext -w web`, since the generated Worker config already selects the Tremendous profile. The Worker keeps the Tremendous key and recipient metadata in secrets.
-
 ### Built-in issuer reference run
 
 Two $0.50 orders used the same Sepolia agent and shop. The first checkout was approved. After the second quote, the owner lowered `axion.card-cap` from $2.00 to $0.01. The agent paid the existing quote, Axion402 re-read ENS, and escrow returned all 0.50 test USDC before Axion402 issued a card.
@@ -62,7 +59,7 @@ Run `npm install` and `npm run demo:verify` to check the fixed transaction recei
 - **The SDK sends card details directly to the shop.** Checkout requires the host named on the order and rejects redirects. A separate MCP tool can reveal test-card details for manual entry.
 - **Fund the shortfall with ETH.** With the Uniswap integration enabled, the SDK requests an exact-output swap for the USDC missing from the agent’s wallet. The SDK saves the swap hash as soon as it broadcasts and checks the wallet balance before paying escrow. Buy and resume output includes the swap transaction when one was sent.
 
-> **Test cards and sandbox rewards only.** Cards come from a simulated issuer or from the Lithic sandbox. Vouchers come from simulated rewards or from the Tremendous sandbox (`https://testflight.tremendous.com/api/v2`). Both are labelled as test items everywhere and cannot be spent at real merchants. Cards sit behind an adapter (`backend/src/issuer/`) and vouchers behind another (`backend/src/vouchers/`), which is where a real card program or supplier would plug in.
+> **Test cards and sandbox rewards only.** Cards come from our bundled test issuer. Rewards come from simulated rewards or from the Tremendous sandbox (`https://testflight.tremendous.com/api/v2`). Both are labelled as test items everywhere and cannot be spent at real merchants. Cards sit behind an adapter (`backend/src/issuer/`) and vouchers behind another (`backend/src/vouchers/`), which is where a real card program or supplier would plug in.
 
 The catalog reports voucher availability for the configured supplier. Public agent pages show order status and reward type. The buyer’s wallet signature or a signed-in dashboard account with a verified link to that buying wallet unlocks the redemption link and code.
 
@@ -79,7 +76,7 @@ Agent (Claude via MCP, or the CLI) ── signed requests ──► server    Ca
 2. The agent calls `pay(orderId, amount, expiry, signature)` on the escrow, swapping ETH for USDC first if needed.
 3. The server confirms payment on-chain at the configured depth, then reads ENS again. A pause, hold, spending cap, or merchant rule that blocks the order triggers a refund. Otherwise, the server requests a test card capped at the order amount, or a voucher reward for `product: "voucher"`, and uses the order id as the supplier's idempotency key (and as the Tremendous `external_id`) before sending `settle`.
 4. The card or redemption link can be read only after the contract shows the order as **Settled**. If issuance fails three times, the card is closed and the escrow refunds the agent.
-5. The agent checks out through the demo shop. The bundled test issuer declines reuse after the first approved charge. The Lithic adapter requests `SINGLE_USE` with a lifetime cap. See the sandbox verification below for the observed behavior.
+5. The agent checks out through the demo shop. The bundled test issuer declines reuse after the first approved charge: every card has a lifetime cap equal to the order amount.
 
 Order phases: `awaiting_approval`, `awaiting_payment`, `paid`, `ready`, `refunded`, `rejected`, `expired`, `failed`.
 
@@ -160,7 +157,7 @@ The service's own name holds `axion.api` (the API URL) and `axion.escrow` (the c
 | `backend/` | the server library (no web framework): ENS reads, signed-request auth, the order lifecycle, chain client, card issuers (`issuer/`), voucher suppliers (`vouchers/`), the Uniswap proxy, the freeze role, the demo shop |
 | `web/` | Next.js app. `app/v1/[...path]` serves the agent API; `app/api/shop/*` is the demo shop's checkout; `app/api/auth/*` is sign-up, login, logout and the current user. Pages: the landing page, `/signup` and `/login`, `/agents/<name>` (live ENS rules, budget, orders, decisions and approver sign-off) and `/demo-store` (products, checkout and live receipts) |
 | `sdk/` | agent wallet, signed client, escrow payer, swap, resumable purchase, checkout, the `axion` CLI and the MCP server |
-| `gates/` | one-off checks against Sepolia, Uniswap and Lithic |
+| `gates/` | one-off checks against Sepolia, Uniswap and Tremendous |
 | `scripts/` | ENS setup, deploy parameters, the local and Sepolia end-to-end runs, the soak run |
 
 ## Accounts on the website
@@ -182,7 +179,10 @@ Needs Node 22.13 or later.
 npm install
 npm run check        # typecheck, unit tests, contract tests
 npm run e2e:local    # real escrow on a Hardhat node + real server code + real SDK; ENS held in memory
+npm run dev:local    # one-command browser demo: chain, escrow, seeded orders, dev server on :3100
 ```
+
+`dev:local` starts a Hardhat node, deploys the escrow contract, serves the app on `http://127.0.0.1:3100` with the agent's rules held in memory (`ENS_FIXTURE=1`), and seeds one ready card order and one ready reward order. `--no-seed` skips the orders. The chain, escrow and seeded orders are local only; nothing touches Sepolia.
 
 `e2e:local` covers:
 
@@ -232,20 +232,6 @@ npm run deploy:vinext -w web
 
 The cap-change check makes a $0.50 purchase, obtains a second $0.50 quote, writes a $0.01 cap in ENS, pays the existing quote, and waits for the refund. It restores the original cap afterward. Use a dedicated Sepolia demo agent with enough gas and test USDC for both payments. The cap write needs the ENS owner’s key locally. Keep it separate from the Worker and agent keys.
 
-### Lithic sandbox Worker
-
-The `lithic` environment selects the separate `axion402-lithic-sepolia` D1 database. Set `LITHIC_API_KEY`, `SEPOLIA_RPC_URL`, `ESCROW_ADDRESS`, and `OPERATOR_PRIVATE_KEY` as secrets for `axion402-lithic`. Use a Lithic **sandbox** key. Keep the primary service’s ENS discovery records pointed at its original Worker. The test command targets the Lithic Worker using `AXION_API_URL`, and the agent’s ENS merchant list must allow that host.
-
-```powershell
-$env:CLOUDFLARE_ENV = 'lithic'
-npm run build:vinext -w web
-npm run deploy:vinext -w web -- --name axion402-lithic
-Remove-Item Env:CLOUDFLARE_ENV
-$env:AXION_API_URL = 'https://axion402-lithic.ajnasnb.workers.dev'
-npm run e2e -- --expect-issuer lithic-sandbox --lower-cap
-Remove-Item Env:AXION_API_URL
-```
-
 ### Use it from Claude Code
 
 ```powershell
@@ -276,11 +262,11 @@ The CLI also has `axion buy`, `axion status`, `axion resume` and `axion refund`.
 
 Verified locally:
 
-- unit tests for the policy, signing, the order lifecycle, the SDK, the Uniswap, Lithic and Tremendous adapters (with mocked responses) and the shop
+- unit tests for the policy, signing, the order lifecycle, the SDK, the Uniswap and Tremendous adapters (with mocked responses) and the shop
 - 13 contract tests
 - the 28-check `e2e:local` run above
 
-**Lithic sandbox, December 6, 2026.** `npm run gate:lithic` verified a $12 lifetime cap. The issuer declined a $13 authorization, approved $7, and declined a subsequent $6 authorization. The separate `npm run gate:lithic -- --probe-partial` check observed two approved $5 authorizations on one $12 card. Use the bundled issuer to demo strict one-use behavior and the Lithic gate to demo the live issuer and spend ceiling. Both runs close the test card when finished. [Lithic single-use card guide](https://docs.lithic.com/docs/agentic-single-use-cards)
+**Tremendous sandbox, December 6, 2026.** `npm run gate:tremendous -- --merchant amazon --amount 2500` created a real sandbox reward: rail `voucher`, brand `Amazon`, plus a reward id and a redemption link. `npm run gate:tremendous -- --merchant example.com --amount 1200` picks the prepaid Visa reward instead. The bundled test issuer covers strict single-use card behavior; both rails are exercised by `npm run e2e:local` (add `E2E_VOUCHER=tremendous` to fulfil rewards through the live sandbox).
 
 **Public deployment.** [Axion402 on Cloudflare Workers](https://axion402.ajnasnb.workers.dev/), the [agent dashboard](https://axion402.ajnasnb.workers.dev/agents/shopper.axion402.eth), and the [Sepolia escrow contract](https://sepolia.etherscan.io/address/0xeea9b25BCa81Bc1ac4a7e2Fa7e605c4A22826E14).
 
@@ -325,11 +311,11 @@ The [recording script](demo/voiceover.txt) follows the Sepolia flow.
 
 **Uniswap.** `backend/src/uniswap.ts` uses `/quote` and `/swap` to buy only the missing USDC with native ETH. The backend checks the token and amount, and the SDK checks the chain, router, ETH bound, and resulting USDC balance. The SDK journals the swap hash before waiting on the receipt. A resumed checkout reconciles that same transaction before it can submit another. Escrow refunds return USDC to the original wallet. Any completed ETH swap stays settled. Developer feedback is in [FEEDBACK.md](FEEDBACK.md).
 
-The dedicated `funding.axion402.eth` wallet started with zero USDC. Uniswap delivered exactly 0.50 USDC, then the escrow payment settled and Lithic’s sandbox approved checkout. [Funding agent](https://axion402-lithic.ajnasnb.workers.dev/agents/funding.axion402.eth) · [Swap](https://sepolia.etherscan.io/tx/0x863107306a77f45beaa391b4f14dccb6cafbb0444f30197c45a5cb2001010756) · [Escrow payment](https://sepolia.etherscan.io/tx/0x8def550a5e119ecb56ecb793695d00f2c85f52527f13b3c5d6df740c1395cdf3) · [Settlement](https://sepolia.etherscan.io/tx/0x5a3c526185e4aa52c39e3b16cd714c096d3eb4516fb53e7bedc890355bab12c1)
+The dedicated `funding.axion402.eth` wallet started with zero USDC. Uniswap delivered exactly 0.50 USDC, then the escrow payment settled and the bundled test issuer approved checkout. [Funding agent](https://axion402.ajnasnb.workers.dev/agents/funding.axion402.eth) · [Swap](https://sepolia.etherscan.io/tx/0x863107306a77f45beaa391b4f14dccb6cafbb0444f30197c45a5cb2001010756) · [Escrow payment](https://sepolia.etherscan.io/tx/0x8def550a5e119ecb56ecb793695d00f2c85f52527f13b3c5d6df740c1395cdf3) · [Settlement](https://sepolia.etherscan.io/tx/0x5a3c526185e4aa52c39e3b16cd714c096d3eb4516fb53e7bedc890355bab12c1)
 
 An additional Uniswap-funded order returned all 0.50 USDC after the owner lowered the ENS cap to $0.01. [Refund-order swap](https://sepolia.etherscan.io/tx/0xeab6e0114bc7b2541ad110d76c5e5cf8016a20edd321f143a67a8601b3072a73) · [ENS cap update](https://sepolia.etherscan.io/tx/0x00166917a2ced58b6845757c35ff0fe55a4bb8fdd81029e2161232fd2bd21bf0) · [Escrow refund](https://sepolia.etherscan.io/tx/0xc47a8a7f1356a06210fdcb7774572105cf6fa26c5e9f4f49d8e8bf5de13601cf)
 
-For a live funding run, set `UNISWAP_API_KEY` on a Sepolia Worker and use a dedicated, authorized ENS agent holding gas ETH and less than 0.50 USDC. `npm run e2e -- --expect-swap --expect-issuer lithic-sandbox --lower-cap` verifies the funding swap, card checkout, and refund after the cap is lowered.
+For a live funding run, set `UNISWAP_API_KEY` on a Sepolia Worker and use a dedicated, authorized ENS agent holding gas ETH and less than 0.50 USDC. `npm run e2e -- --expect-swap --lower-cap` verifies the funding swap, card checkout, and refund after the cap is lowered.
 
 **Third integration candidate.** ParticleCS’s Bloxchain can enforce on-chain spending rules for a governed Sepolia funding account. A useful proof would allow the agent to fund an approved Axion402 order and show a second action rejected by the account’s policy. This needs separate agent and owner roles, a governed account, and successful transaction evidence. [ParticleCS prize criteria](https://ethglobal.com/events/agenticmarkets/prizes/particlecs)
 

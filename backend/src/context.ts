@@ -3,6 +3,7 @@ import { ViemChain, type Chain } from './chain';
 import { loadConfig, type Config } from './config';
 import { ensureSchema, openDb, withLease, type Db } from './db';
 import { ViemEnsReader, type EnsReader } from './ens';
+import { fixtureEns } from './fixture-ens';
 import { createIssuer } from './issuer';
 import type { Issuer } from './issuer/types';
 import { OrderService, type HoldWriter } from './orders';
@@ -41,7 +42,7 @@ export interface ContextOverrides {
 export async function buildContext(cfg: Config, over: ContextOverrides = {}): Promise<AppContext> {
   const db = over.db ?? openDb(cfg.DATABASE_URL, cfg.DATABASE_AUTH_TOKEN);
   await ensureSchema(db);
-  const ens = over.ens ?? new ViemEnsReader(cfg.SEPOLIA_RPC_URL);
+  const ens = over.ens ?? (cfg.ENS_FIXTURE ? fixtureEns(cfg) : new ViemEnsReader(cfg.SEPOLIA_RPC_URL));
   const chain =
     over.chain !== undefined
       ? over.chain

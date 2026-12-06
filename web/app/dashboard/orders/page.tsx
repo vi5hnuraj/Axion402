@@ -113,10 +113,13 @@ export default async function OrdersPage({ searchParams }: Search) {
                       <td className="num text-[#1b1535]">${o.amount_usd}</td>
                       <td className="text-[12px] text-[#6a6483]">
                         {o.card ? (
-                          <span className="font-mono">•••• {o.card.last4}</span>
+                          <>
+                            <div className="text-[#1b1535]">Axion single-use card</div>
+                            <span className="font-mono">•••• {o.card.last4}</span>
+                          </>
                         ) : o.voucher ? (
                           <>
-                            <div className="text-[#1b1535]">{o.voucher.rail === 'virtual_card' ? 'Virtual Prepaid Visa' : 'Brand Gift Card'}</div>
+                            <div className="text-[#1b1535]">Tremendous gift card / Prepaid Visa link</div>
                             <div>{o.voucher.brand}</div>
                             {o.voucher.link && (
                               <a
@@ -162,7 +165,7 @@ export default async function OrdersPage({ searchParams }: Search) {
               {selected.sku ? <span className="text-[#6a6483]"> · {selected.sku}</span> : null}
             </Field>
             {selected.card && (
-              <Field label="Card">
+              <Field label="Axion single-use card">
                 {selected.card.brand || 'Test card'} ending <span className="font-mono">{selected.card.last4}</span>
                 <span className="text-[#6a6483]">
                   {' '}
@@ -171,7 +174,7 @@ export default async function OrdersPage({ searchParams }: Search) {
               </Field>
             )}
             {selected.voucher && (
-              <Field label={selected.voucher.rail === 'virtual_card' ? 'Virtual Prepaid Visa' : 'Brand Gift Card'}>
+              <Field label="Tremendous gift card / Prepaid Visa link">
                 <span className="text-[#1b1535]">
                   {selected.voucher.brand}
                   <span className="text-[#6a6483]">
