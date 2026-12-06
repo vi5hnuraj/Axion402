@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { parseArgs } from 'node:util';
-import { formatUsdcUnits } from '@axion402/core';
+import { agentSetupMessage, formatUsdcUnits } from '@axion402/core';
 import { formatEther, isAddressEqual, type Hex } from 'viem';
 import { buy, explain, openAgent, summarize } from './agent';
 import { Payer } from './chain';
@@ -12,6 +12,9 @@ import { createWallet, hasWallet, loadWallet } from './wallet';
 
 const HELP = `axion: buy single-use cards for an AI agent, within limits its owner sets in ENS
 
+  axion onboard --claim <code> --url <dashboard>
+                                      set up from the dashboard: creates the wallet if
+                                      needed and links it to the agent you created there
   axion init                          create the agent wallet
   axion link <agent.eth> [options]    use this ENS name; checks it points at the wallet,
                                       approves the escrow for USDC once
@@ -44,6 +47,8 @@ async function main(argv: string[]): Promise<void> {
       rpc: { type: 'string' },
       'chain-id': { type: 'string' },
       merchant: { type: 'string' },
+      claim: { type: 'string' },
+      url: { type: 'string' },
       sku: { type: 'string' },
       note: { type: 'string' },
       help: { type: 'boolean', short: 'h' },
@@ -53,6 +58,36 @@ async function main(argv: string[]): Promise<void> {
   const home = axionHome();
 
   switch (cmd) {
+    case 'onboard': {
+      const code = values.claim?.trim();
+      const base = values.url?.trim().replace(/\/+$/, '');
+      if (!code || !base) throw new Error('Usage: axion onboard --claim <code> --url <dashboard url>');
+      const account = hasWallet(home) ? loadWallet(home) : createWallet(home);
+      log(`agent wallet ${account.address}`);
+      const signature = await account.signMessage({ message: agentSetupMessage(code, account.address) });
+      const res = await fetch(`${base}/api/agents/claim`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ code, address: account.address, signature }),
+      });
+      const body = (await res.json().catch(() => ({}))) as {
+        agent?: string;
+        card_cap_usd?: string | null;
+        daily_cap_usd?: string | null;
+        error?: { message?: string };
+      };
+      if (!res.ok || !body.agent) throw new Error(body.error?.message ?? `setup failed (HTTP ${res.status})`);
+      writeConfig(home, { agent: body.agent, api_url: base, ...(values.service ? { service: values.service } : {}) });
+      out(`Linked to ${body.agent}.
+Agent wallet: ${account.address}
+
+The dashboard now shows this wallet. Your operator still needs to:
+  1. save ${body.agent}'s rules in ENS (address ${account.address}, card cap $${body.card_cap_usd ?? '?'}, daily cap $${body.daily_cap_usd ?? '?'}),
+  2. send this wallet Sepolia USDC and a little Sepolia ETH for gas.
+Then buy with: axion buy <usd> --merchant <host>`);
+      return;
+    }
+
     case 'init': {
       if (hasWallet(home)) {
         out(`Wallet already exists: ${loadWallet(home).address}`);
