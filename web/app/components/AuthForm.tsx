@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import type { ApiErrorBody } from '@/app/lib/types';
 
 type Mode = 'login' | 'signup';
@@ -28,19 +28,19 @@ const COPY = {
 
 export default function AuthForm({ mode, next }: { mode: Mode; next: string }) {
   const copy = COPY[mode];
-  const [values, setValues] = useState<Record<Fields, string>>({ username: '', email: '', password: '', confirm_password: '' });
+  const formId = useId();
   const [errors, setErrors] = useState<Partial<Record<Fields, string>>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [ready, setReady] = useState(false);
 
-  const set = (key: Fields) => (e: React.ChangeEvent<HTMLInputElement>) => {
-    setValues((v) => ({ ...v, [key]: e.target.value }));
-    setErrors((prev) => ({ ...prev, [key]: undefined }));
-  };
+  useEffect(() => setReady(true), []);
 
-  async function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (busy) return;
     setFormError(null);
+    const values = Object.fromEntries(new FormData(e.currentTarget));
     if (mode === 'signup' && values.password !== values.confirm_password) {
       setErrors({ confirm_password: 'Passwords do not match' });
       return;
@@ -68,27 +68,33 @@ export default function AuthForm({ mode, next }: { mode: Mode; next: string }) {
     setBusy(false);
   }
 
-  const field = (key: Fields, label: string, props: React.InputHTMLAttributes<HTMLInputElement>) => (
-    <label className="block">
-      <span className="text-sm text-zinc-300">{label}</span>
-      <input
-        className="field mt-1.5"
-        value={values[key]}
-        onChange={set(key)}
-        required
-        aria-invalid={errors[key] ? true : undefined}
-        {...props}
-      />
-      {errors[key] && <span className="mt-1 block text-xs text-red-300">{errors[key]}</span>}
-    </label>
-  );
+  const field = (key: Fields, label: string, props: React.InputHTMLAttributes<HTMLInputElement>) => {
+    const id = `${formId}-${key}`;
+    const fieldError = errors[key];
+    return (
+      <div>
+        <label htmlFor={id} className="text-sm text-zinc-300">{label}</label>
+        <input
+          id={id}
+          name={key}
+          className="field mt-1.5"
+          onChange={() => setErrors((prev) => (prev[key] ? { ...prev, [key]: undefined } : prev))}
+          required
+          aria-invalid={Boolean(fieldError)}
+          aria-describedby={fieldError ? `${id}-error` : undefined}
+          {...props}
+        />
+        {fieldError && <p id={`${id}-error`} role="alert" className="mt-1 text-xs text-red-300">{fieldError}</p>}
+      </div>
+    );
+  };
 
   return (
     <div className="mx-auto w-full max-w-md">
       <div className="panel p-7 sm:p-8">
         <h1 className="display text-3xl">{copy.title}</h1>
         <p className="mt-2 text-sm muted">{copy.lead}</p>
-        <form onSubmit={submit} className="mt-6 space-y-4">
+        <form method="post" onSubmit={submit} className="mt-6 space-y-4">
           {mode === 'signup' && field('username', 'Username', { type: 'text', autoComplete: 'username', minLength: 3, maxLength: 24, placeholder: 'alice_01' })}
           {field('email', 'Email', { type: 'email', autoComplete: 'email', placeholder: 'you@example.com' })}
           {field('password', 'Password', {
@@ -103,7 +109,7 @@ export default function AuthForm({ mode, next }: { mode: Mode; next: string }) {
               {formError}
             </p>
           )}
-          <button type="submit" className="btn btn-primary w-full justify-center py-2.5" disabled={busy}>
+          <button type="submit" className="btn btn-primary w-full justify-center py-2.5" disabled={!ready || busy}>
             {busy ? copy.busy : copy.submit}
           </button>
         </form>
