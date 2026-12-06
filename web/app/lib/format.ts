@@ -31,6 +31,13 @@ export function issuerLabel(name: string | null): string {
   return name ?? 'the card issuer';
 }
 
+/** The issuer's name on its own, for labels and lists. */
+export function issuerName(name: string | null): string {
+  if (name === 'lithic-sandbox') return 'Lithic sandbox';
+  if (name === 'test') return 'Simulated issuer';
+  return name ?? 'Card issuer';
+}
+
 /** True for strings shaped like an ENS name, such as "shopper.alice.eth". */
 export function looksLikeEnsName(value: string | null | undefined): value is string {
   return typeof value === 'string' && /^[^\s/:@]+\.[a-z0-9-]+$/i.test(value);
