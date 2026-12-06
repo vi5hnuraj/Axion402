@@ -119,6 +119,25 @@ const SCHEMA: string[] = [
     at INTEGER NOT NULL
   )`,
   `CREATE INDEX IF NOT EXISTS login_failures_email ON login_failures (email, at)`,
+  // Agents an account manages from the dashboard. The rules still live in ENS; this row links the
+  // account to the agent's ENS name and, once the agent runs its setup code, to its wallet.
+  `CREATE TABLE IF NOT EXISTS agents (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    label TEXT NOT NULL,
+    ens_name TEXT NOT NULL,
+    address TEXT,
+    card_cap_usd TEXT,
+    daily_cap_usd TEXT,
+    approve_above_usd TEXT,
+    claim_hash TEXT,
+    claim_expires_at INTEGER,
+    claimed_at INTEGER,
+    created_at INTEGER NOT NULL,
+    UNIQUE (user_id, ens_name)
+  )`,
+  `CREATE INDEX IF NOT EXISTS agents_user ON agents (user_id, created_at)`,
+  `CREATE INDEX IF NOT EXISTS agents_claim ON agents (claim_hash)`,
 ];
 
 export async function ensureSchema(db: Db): Promise<void> {

@@ -1,4 +1,4 @@
-import { sha256, stringToBytes, type Hex } from 'viem';
+import { getAddress, sha256, stringToBytes, type Hex } from 'viem';
 import { PROTOCOL, PROTOCOL_VERSION } from './constants';
 
 export interface RequestToSign {
@@ -14,6 +14,14 @@ export interface RequestToSign {
   idempotencyKey?: string | null;
   /** The exact request body sent, or "" for none. */
   body: string;
+}
+
+/**
+ * What a new agent signs with its own wallet when it runs the setup code from the dashboard, so the
+ * server knows the agent holds the key behind the address it reports.
+ */
+export function agentSetupMessage(code: string, address: string): string {
+  return `${PROTOCOL} agent setup\nCode: ${code}\nWallet: ${getAddress(address)}`;
 }
 
 export function bodyHash(body: string): Hex {

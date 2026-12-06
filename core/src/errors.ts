@@ -13,6 +13,7 @@ export const ERROR_STATUS = {
   not_found: 404,
   username_taken: 409,
   email_taken: 409,
+  agent_exists: 409,
   idempotency_conflict: 409,
   not_ready: 409,
   wrong_phase: 409,
