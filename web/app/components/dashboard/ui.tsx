@@ -6,7 +6,7 @@ import Icon from '@/app/components/dashboard/Icon';
 
 export function PageHeader({ title, sub, action, crumbs }: { title: React.ReactNode; sub?: React.ReactNode; action?: React.ReactNode; crumbs?: { href: string; label: string }[] }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <div className="dashboard-heading mb-6 flex flex-wrap items-end justify-between gap-4 pb-4">
       <div className="min-w-0">
         {crumbs && (
           <p className="mb-1.5 text-sm text-[var(--muted)]">
@@ -28,7 +28,7 @@ export function PageHeader({ title, sub, action, crumbs }: { title: React.ReactN
 
 export function Card({ title, action, children, className = '', pad = true }: { title?: React.ReactNode; action?: React.ReactNode; children: React.ReactNode; className?: string; pad?: boolean }) {
   return (
-    <section className={`rounded-xl border border-[var(--line)] bg-white shadow-[0_1px_2px_rgba(40,20,90,0.04)] ${className}`}>
+    <section className={`dashboard-surface rounded-2xl border border-[var(--line)] bg-white ${className}`}>
       {title && (
         <div className="flex items-center justify-between gap-3 border-b border-[var(--line)] px-5 py-3.5">
           <h2 className="eyebrow !text-[0.7rem]">{title}</h2>
@@ -42,7 +42,7 @@ export function Card({ title, action, children, className = '', pad = true }: { 
 
 export function StatCard({ label, value, sub, tone }: { label: string; value: React.ReactNode; sub?: React.ReactNode; tone?: 'good' | 'warn' }) {
   return (
-    <div className="rounded-xl border border-[var(--line)] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(40,20,90,0.04)]">
+    <div className="dashboard-surface min-w-0 rounded-2xl border border-[var(--line)] bg-white px-4 py-4 sm:px-5">
       <p className="eyebrow !text-[0.68rem]">{label}</p>
       <p className={`mt-2 font-mono text-2xl font-semibold tabular-nums ${tone === 'good' ? 'text-green-600' : tone === 'warn' ? 'text-amber-600' : ''}`}>{value}</p>
       {sub && <p className="mt-1 text-xs text-[var(--muted)]">{sub}</p>}
@@ -89,6 +89,7 @@ export function FilterChips({ base, param, current, options, keep = {} }: { base
           <Link
             key={o.value}
             href={`${base}${qs.size ? `?${qs}` : ''}`}
+            aria-current={active ? 'true' : undefined}
             className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs no-underline transition-colors ${
               active ? 'border-brand/40 bg-brand/10 font-medium text-[#4b2fb8]' : 'border-[var(--line)] bg-white text-[#4b4566] hover:border-brand/30'
             }`}

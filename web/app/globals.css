@@ -61,6 +61,29 @@ a {
   box-shadow: 0 1px 2px rgba(40, 25, 90, 0.04);
 }
 
+.hero-edge {
+  border: 1px solid #dcd3f4;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 88%), 0 16px 48px rgb(54 36 107 / 9%);
+}
+
+.funding-strip {
+  box-shadow: 0 10px 34px rgb(54 36 107 / 9%);
+}
+
+.dashboard-heading {
+  border-bottom: 1px solid var(--line);
+}
+
+.dashboard-surface {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 95%), 0 2px 4px rgb(40 20 90 / 4%), 0 9px 22px rgb(40 20 90 / 4%);
+  border-top-color: #dcd2f1;
+}
+
+:where(a, button, input, select, textarea, summary):focus-visible {
+  outline: 2px solid #5b3fc4;
+  outline-offset: 3px;
+}
+
 .muted {
   color: var(--muted);
 }

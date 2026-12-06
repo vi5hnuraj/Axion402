@@ -54,7 +54,11 @@ export default async function Home() {
     },
     {
       q: 'What can the agent pay with?',
-      a: 'USDC on Sepolia. If the agent only holds ETH, the SDK asks the Uniswap API for an exact-output swap into the order amount, checks the router and the price before signing, and then pays.',
+      a: 'Orders settle in Sepolia USDC. On deployments with Uniswap enabled, the SDK can buy the missing USDC with ETH, check the swap limits, and resume the purchase from its saved transaction.',
+    },
+    {
+      q: 'Can an agent buy gift cards?',
+      a: 'The working demo issues sandbox virtual cards. Merchant-specific vouchers are a future fulfillment option that needs a supplier for the catalog, delivery, and redemption.',
     },
     {
       q: 'What is the account on this site for?',
@@ -78,18 +82,18 @@ export default async function Home() {
     <main className="grid-lines overflow-x-clip">
       {/* Hero */}
       <section className="mx-auto w-full max-w-[88rem] px-3 pt-3 sm:px-6 sm:pt-6">
-        <div className="hero-bg grain flex min-h-[40rem] flex-col items-center justify-between rounded-[1.75rem] px-6 pb-10 pt-20 text-center sm:rounded-[2.25rem] lg:min-h-[44rem]">
+        <div className="hero-bg hero-edge grain flex min-h-[36rem] flex-col items-center justify-between rounded-[1.75rem] px-5 pb-8 pt-14 text-center sm:min-h-[40rem] sm:rounded-[2.25rem] sm:px-6 sm:pb-10 sm:pt-20 lg:min-h-[44rem]">
           <div className="flex flex-col items-center">
             <p className="inline-flex items-center gap-2 rounded-full border border-[#cfc6f0] bg-white/60 px-4 py-1.5 text-xs text-[#3b2f77] backdrop-blur">
               <span className="h-1.5 w-1.5 rounded-full bg-violet-400" />
               Built for ETHGlobal Agentic Markets · Sepolia testnet
             </p>
             <h1 className="display mt-8 max-w-4xl text-4xl text-[#1b1535] sm:text-5xl lg:text-[4rem]">
-              Give your agent a card, <em>not your wallet.</em>
+              Fund your agent’s checkout <em>with crypto.</em>
             </h1>
             <p className="mt-6 max-w-2xl text-base leading-relaxed text-[#3f3860] sm:text-lg">
-              Axion402 turns crypto into a test card for one purchase. The owner’s budget lives in ENS, and the USDC waits in escrow until
-              the card exists.
+              Axion402 uses the agent’s crypto to fund a virtual test card for a card-only checkout. The owner sets the rules in ENS,
+              and escrow returns the payment if those rules block issuance.
             </p>
             <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
               {user ? (
@@ -119,6 +123,23 @@ export default async function Home() {
             </ul>
           </div>
         </div>
+      </section>
+
+      <section className="mx-auto -mt-4 w-full max-w-6xl px-6 sm:-mt-6" aria-label="How an order is funded">
+        <dl className="funding-strip relative z-10 grid overflow-hidden rounded-2xl border border-[var(--line)] bg-white sm:grid-cols-3">
+          <div className="px-5 py-4 sm:px-6">
+            <dt className="text-sm font-semibold">Wallet funding</dt>
+            <dd className="mt-1 text-sm muted">{d.swap ? 'Uniswap tops up the exact USDC shortfall.' : 'This demo pays from a Sepolia USDC balance.'}</dd>
+          </div>
+          <div className="border-t border-[var(--line)] px-5 py-4 sm:border-l sm:border-t-0 sm:px-6">
+            <dt className="text-sm font-semibold">Owner’s ENS rules</dt>
+            <dd className="mt-1 text-sm muted">Caps and allowed shops are checked before issuance.</dd>
+          </div>
+          <div className="border-t border-[var(--line)] px-5 py-4 sm:border-l sm:border-t-0 sm:px-6">
+            <dt className="text-sm font-semibold">Checkout proof</dt>
+            <dd className="mt-1 text-sm muted"><Link href="/demo-store" className="link">See the demo shop and receipts</Link></dd>
+          </div>
+        </dl>
       </section>
 
       {/* What it is */}
