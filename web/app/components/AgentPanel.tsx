@@ -239,7 +239,14 @@ export default function AgentPanel({ name, service, chainId }: AgentPanelProps) 
       <section className="panel overflow-x-auto">
         <div className="px-5 pt-5">
           <h2 className="font-semibold">Orders</h2>
-          <p className="mt-1 text-sm muted">Newest first. Card numbers never reach this page, only the last four digits.</p>
+          <p className="mt-1 text-sm muted">
+            Newest first. Card numbers never reach this page, only the last four digits.
+          </p>
+          <p className="mt-2 text-sm muted">
+            Voucher orders settle the same way: the agent pays USDC/ETH into the Axion402 treasury escrow, Axion402 buys the
+            reward from its Tremendous USD balance, and the order is fulfilled as a <span className="text-zinc-300">Brand Gift Card</span>{' '}
+            when the merchant has one, otherwise as an exact-amount <span className="text-zinc-300">Virtual Prepaid Visa Card</span>.
+          </p>
         </div>
         {data.orders.length === 0 ? (
           <p className="px-5 py-5 text-sm muted">No orders yet.</p>
@@ -251,7 +258,7 @@ export default function AgentPanel({ name, service, chainId }: AgentPanelProps) 
                 <th>Amount</th>
                 <th>For</th>
                 <th>State</th>
-                <th>Card</th>
+                <th>Card / reward</th>
                 <th>Escrow</th>
                 <th>Why</th>
               </tr>
@@ -277,6 +284,27 @@ export default function AgentPanel({ name, service, chainId }: AgentPanelProps) 
                           {o.card.brand} ···· {o.card.last4}
                         </span>
                         {o.card.test_mode && <div className="text-xs text-amber-300/80">test card</div>}
+                      </>
+                    ) : o.voucher ? (
+                      <>
+                        <div className="text-sm">
+                          {o.voucher.rail === 'virtual_card' ? 'Virtual Prepaid Visa Card' : 'Brand Gift Card'}
+                        </div>
+                        <div className="text-xs muted">
+                          {o.voucher.brand}
+                          {o.voucher.provider === 'mock' ? ' · mock supplier' : ''}
+                        </div>
+                        {o.voucher.link ? (
+                          <a className="link text-sm" href={o.voucher.link} target="_blank" rel="noreferrer">
+                            Redeem reward
+                          </a>
+                        ) : (
+                          <span className="font-mono text-sm">{o.voucher.code ?? o.voucher.reward_id}</span>
+                        )}
+                        {o.voucher.code && o.voucher.link && (
+                          <div className="font-mono text-xs muted">{o.voucher.code}</div>
+                        )}
+                        {o.voucher.test_mode && <div className="text-xs text-amber-300/80">test reward</div>}
                       </>
                     ) : (
                       <span className="muted">—</span>

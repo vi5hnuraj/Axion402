@@ -41,10 +41,11 @@ Run `npm install` and `npm run demo:verify` to check the fixed transaction recei
 - **The owner sets the rules in ENS.** The agent has a name such as `shopper.alice.eth`. Its address record is the agent's wallet, and its text records hold the per-card cap, daily cap, approval threshold, status, and optional checkout hosts. The service reads these rules when quoting and again before issuance.
 - **No API keys.** The agent signs each request with its wallet. The server looks the name up in ENS and checks the signature against the address there.
 - **The money sits in escrow until the card exists.** The contract accepts only the quoted amount, only from that agent, and only once. If issuance fails, the server can refund the order. The agent can also reclaim funds that are still in escrow after 30 minutes.
+- **Two fulfillment rails.** A `card` order (the default) becomes a single-use virtual card capped at the order amount. A `voucher` order becomes a Web2 gift card or prepaid reward (Amazon, Stripe, a Virtual Visa prepaid card) through a voucher supplier adapter (`backend/src/vouchers/`). Both are paid from the same escrow and checked against the same ENS rules before issuance.
 - **The SDK sends card details directly to the shop.** Checkout requires the host named on the order and rejects redirects. A separate MCP tool can reveal test-card details for manual entry.
 - **Fund the shortfall with ETH.** With the Uniswap integration enabled, the SDK requests an exact-output swap for the USDC missing from the agent’s wallet. The SDK saves the swap hash as soon as it broadcasts and checks the wallet balance before paying escrow. Buy and resume output includes the swap transaction when one was sent.
 
-> **Test cards only.** Cards come from a simulated issuer or from the Lithic sandbox. They are labelled as test cards everywhere and cannot be spent at real merchants. The issuer sits behind an adapter (`backend/src/issuer/`), which is where a real card program would plug in.
+> **Test cards and sandbox rewards only.** Cards come from a simulated issuer or from the Lithic sandbox. Vouchers come from simulated rewards or from the Tremendous sandbox (`https://testflight.tremendous.com/api/v2`). Both are labelled as test items everywhere and cannot be spent at real merchants. Cards sit behind an adapter (`backend/src/issuer/`) and vouchers behind another (`backend/src/vouchers/`), which is where a real card program or supplier would plug in.
 
 The voucher catalog is a preview. Voucher orders stay unavailable until a supplier can confirm the product, price, delivery, and redemption terms.
 
@@ -59,11 +60,56 @@ Agent (Claude via MCP, or the CLI) ── signed requests ──► server    Ca
 
 1. `POST /v1/orders` checks the agent's ENS rules. It refuses the order, parks it for the owner's approval (202), or answers **402 Payment Required** with a quote signed under EIP-712 and valid for five minutes.
 2. The agent calls `pay(orderId, amount, expiry, signature)` on the escrow, swapping ETH for USDC first if needed.
-3. The server confirms payment on-chain at the configured depth, then reads ENS again. A pause, hold, spending cap, or merchant rule that blocks the order triggers a refund. Otherwise, the server requests a test card capped at the order amount and uses the order id as the issuer's idempotency key before sending `settle`.
-4. The card can be read only after the contract shows the order as **Settled**. If the issuer fails three times, the card is closed and the escrow refunds the agent.
+3. The server confirms payment on-chain at the configured depth, then reads ENS again. A pause, hold, spending cap, or merchant rule that blocks the order triggers a refund. Otherwise, the server requests a test card capped at the order amount, or a voucher reward for `product: "voucher"`, and uses the order id as the supplier's idempotency key (and as the Tremendous `external_id`) before sending `settle`.
+4. The card or redemption link can be read only after the contract shows the order as **Settled**. If issuance fails three times, the card is closed and the escrow refunds the agent.
 5. The agent checks out through the demo shop. The bundled test issuer declines reuse after the first approved charge. The Lithic adapter requests `SINGLE_USE` with a lifetime cap. See the sandbox verification below for the observed behavior.
 
 Order phases: `awaiting_approval`, `awaiting_payment`, `paid`, `ready`, `refunded`, `rejected`, `expired`, `failed`.
+
+### Voucher orders and automatic rail choice
+
+`POST /v1/orders` with `product: "voucher"` and a `merchant` (a brand or host such as `amazon`, `uber`, `apple`, `www.stripe.com`) or one of the SKUs from `GET /v1/catalog`. The order follows the same quote, escrow and policy path as a card order; only the fulfillment step differs.
+
+The service picks the best Web2 rail for that merchant:
+
+1. **Merchant gift card first.** If the merchant has its own gift card in the Tremendous catalog (Amazon, Uber, Apple, Stripe, …) and it supports the exact amount, Axion402 buys that brand gift card. The product list is `GET /products`, cached for ten minutes; `TREMENDOUS_PRODUCT_MAP` can pin a product id per SKU or brand.
+2. **Exact-amount Virtual Prepaid Visa otherwise.** Any other website that only takes card checkout gets Tremendous product `Q24BD9EZ332JT` (Virtual Prepaid Visa) funded for exactly the order amount.
+
+The treasury loop: the agent pays USDC/ETH into the Axion402 escrow on Sepolia, the service verifies the ENS limits again after payment, then spends its Tremendous USD balance to buy the reward. If the supplier fails three times the escrow refunds the agent's wallet; no reward can be issued after a refund because issuance only starts while the escrow shows the order paid.
+
+A ready order carries a `voucher` object in place of `card`:
+
+```json
+{
+  "voucher": {
+    "rail": "voucher",
+    "brand": "Amazon",
+    "reward_id": "…",
+    "link": "https://…",
+    "code": null,
+    "product_id": "…",
+    "provider": "tremendous-sandbox",
+    "test_mode": true
+  }
+}
+```
+
+`rail` is `voucher` for a merchant's own gift card and `virtual_card` for the Virtual Prepaid Visa card; the agent dashboard labels the two accordingly. The MCP tool `purchase_for_merchant` takes `{ merchant, amount_usd }` and returns the claim link and code, or the masked card, once the order is ready.
+
+Voucher configuration:
+
+| Variable | Meaning |
+|---|---|
+| `VOUCHER_PROVIDER` | `mock` (default, simulated rewards, no key) or `tremendous` |
+| `TREMENDOUS_API_KEY` | sandbox key; without it the server falls back to the mock provider |
+| `TREMENDOUS_BASE_URL` | defaults to `https://testflight.tremendous.com/api/v2` |
+| `TREMENDOUS_FUNDING_SOURCE_ID` | defaults to `BALANCE` |
+| `TREMENDOUS_RECIPIENT_NAME` / `TREMENDOUS_RECIPIENT_EMAIL` | reward recipient, defaults `Axion402 Agent` / `agent@axion402.local` |
+| `TREMENDOUS_PRODUCT_MAP` | optional JSON mapping a catalog sku to a Tremendous product id, e.g. `{"amazon-us-25":"<id>"}` |
+
+Without an explicit map the adapter reads `GET /products` (cached for ten minutes) and matches by product name and the denomination's min/max. `npm run gate:tremendous` creates one sandbox order and prints the reward id and redemption link.
+
+Issuance is idempotent on the order id. Before every `POST /orders`, the adapter calls `GET /orders?external_id=<order id>` and, if the order already exists, returns its reward instead of buying a second one. This covers a POST that timed out after Tremendous accepted it. If the existing order has no reward yet, or the lookup itself fails, the order stays unpaid-to-fulfilment and is retried on the next reconciliation pass rather than risking a duplicate; after three failed attempts the escrow refunds the agent.
 
 The agent API uses HTTP 402 with an Axion402 escrow quote. A standard x402 client needs a separate integration for this payment flow.
 
@@ -94,7 +140,7 @@ The service's own name holds `axion.api` (the API URL) and `axion.escrow` (the c
 |---|---|
 | `evm/` | `AxionEscrow.sol` with 13 Hardhat tests and an Ignition deploy module |
 | `core/` | shared types: ENS record parsing, the policy function, request signing, the EIP-712 quote, API schemas, the escrow ABI |
-| `backend/` | the server library (no web framework): ENS reads, signed-request auth, the order lifecycle, chain client, issuers, the Uniswap proxy, the freeze role, the demo shop |
+| `backend/` | the server library (no web framework): ENS reads, signed-request auth, the order lifecycle, chain client, card issuers (`issuer/`), voucher suppliers (`vouchers/`), the Uniswap proxy, the freeze role, the demo shop |
 | `web/` | Next.js app. `app/v1/[...path]` serves the agent API; `app/api/shop/*` is the demo shop's checkout; `app/api/auth/*` is sign-up, login, logout and the current user. Pages: the landing page, `/signup` and `/login`, `/agents/<name>` (live ENS rules, budget, orders, decisions and approver sign-off) and `/demo-store` (products, checkout and live receipts) |
 | `sdk/` | agent wallet, signed client, escrow payer, swap, resumable purchase, checkout, the `axion` CLI and the MCP server |
 | `gates/` | one-off checks against Sepolia, Uniswap and Lithic |
@@ -129,6 +175,9 @@ npm run e2e:local    # real escrow on a Hardhat node + real server code + real S
 - a lower card cap after a quote, with a full on-chain refund before issuance
 - a pause between quote and payment, ending in an on-chain refund
 - an issuer failure, ending in an on-chain refund
+- an Amazon voucher order fulfilled as a brand gift card, settled on-chain with no card issued
+- a card-only shop fulfilled as the exact-amount Virtual Prepaid Visa card (`Q24BD9EZ332JT`)
+- a voucher supplier failure, ending in an on-chain refund to the agent
 - the agent refunding itself after the 30-minute delay
 
 ## Deploy to Sepolia
@@ -190,6 +239,7 @@ Tools:
 
 - `axion_budget`
 - `axion_buy_card` (returns a masked card)
+- `purchase_for_merchant` (`{ merchant, amountUsd }`: merchant gift card when Tremendous has one, else an exact-amount Virtual Prepaid Visa card)
 - `axion_checkout` (pays the shop without showing the number to the model)
 - `axion_order_status`
 - `axion_card_details` (explicit, for shops without an API)
@@ -209,9 +259,9 @@ The CLI also has `axion buy`, `axion status`, `axion resume` and `axion refund`.
 
 Verified locally:
 
-- unit tests for the policy, signing, the order lifecycle, the SDK, the Uniswap and Lithic adapters (with mocked responses) and the shop
+- unit tests for the policy, signing, the order lifecycle, the SDK, the Uniswap, Lithic and Tremendous adapters (with mocked responses) and the shop
 - 13 contract tests
-- the 18-check `e2e:local` run above
+- the 28-check `e2e:local` run above
 
 **Lithic sandbox, December 6, 2026.** `npm run gate:lithic` verified a $12 lifetime cap. The issuer declined a $13 authorization, approved $7, and declined a subsequent $6 authorization. The separate `npm run gate:lithic -- --probe-partial` check observed two approved $5 authorizations on one $12 card. Use the bundled issuer to demo strict one-use behavior and the Lithic gate to demo the live issuer and spend ceiling. Both runs close the test card when finished. [Lithic single-use card guide](https://docs.lithic.com/docs/agentic-single-use-cards)
 

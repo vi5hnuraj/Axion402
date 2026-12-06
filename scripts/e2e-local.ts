@@ -8,8 +8,19 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { AxionError, ESCROW_STATE, type PaymentInstructions } from '@axion402/core';
-import { buildContext, createRouter, loadConfig, openDb, TestIssuer, ViemChain, withLease, type Issuer } from '@axion402/backend';
+import { AxionError, ESCROW_STATE, VIRTUAL_VISA_PRODUCT_ID, type PaymentInstructions } from '@axion402/core';
+import {
+  buildContext,
+  createRouter,
+  loadConfig,
+  MockVoucherProvider,
+  openDb,
+  TestIssuer,
+  ViemChain,
+  withLease,
+  type Issuer,
+  type VoucherProvider,
+} from '@axion402/backend';
 import { FakeEns } from '@axion402/backend/testing';
 import { AxionClient, Payer, PurchaseStore, purchase } from '@axion402/sdk';
 import { createPublicClient, createWalletClient, erc20Abi, http, parseEther, type Abi, type Address, type Hex } from 'viem';
@@ -113,6 +124,13 @@ async function run() {
     closeCard: (t) => real.closeCard(t),
     simulateCharge: (c) => real.simulateCharge(c),
   };
+  const realVoucher = new MockVoucherProvider();
+  let voucherDown = false;
+  const vouchers: VoucherProvider = {
+    name: realVoucher.name,
+    testMode: true,
+    createReward: (i) => (voucherDown ? Promise.reject(new Error('voucher supplier down (forced)')) : realVoucher.createReward(i)),
+  };
   const chain = new ViemChain({
     rpcUrl: RPC,
     chain: hardhat,
@@ -122,7 +140,7 @@ async function run() {
     confirmations: 0,
     withOperatorLock: (fn) => withLease(db, 'operator', fn, { ttlMs: 30_000, waitMs: 8_000 }),
   });
-  const ctx = await buildContext(loadConfig({ SERVICE_ENS_NAME: SERVICE }), { db, ens, chain, issuer });
+  const ctx = await buildContext(loadConfig({ SERVICE_ENS_NAME: SERVICE }), { db, ens, chain, issuer, vouchers });
   const handle = createRouter(async () => ctx);
   const viaRouter = (async (input: RequestInfo | URL, init?: RequestInit) => handle(new Request(input, init))) as typeof fetch;
 
@@ -203,7 +221,40 @@ async function run() {
     issuerDown = false;
   }
 
-  // 7. The server disappears after payment: the agent takes its money back after 30 minutes.
+  // 7. A merchant with its own gift card: fulfilled as an Amazon gift card, not a card.
+  {
+    const before = await balanceOf(treasury);
+    const { order: o } = await purchase({ amountUsd: '8.00', product: 'voucher', merchant: 'amazon' }, deps);
+    check('Amazon order reaches ready', o.phase === 'ready', o.error ?? '');
+    check('Amazon order is a brand gift card', o.voucher?.rail === 'voucher' && o.voucher.brand === 'Amazon', `${o.voucher?.rail}/${o.voucher?.brand}`);
+    check('gift card carries a claim link', Boolean(o.voucher?.link?.startsWith('https://')), o.voucher?.link ?? 'none');
+    check('no card is issued for a voucher order', o.card === null);
+    check('voucher order settled on-chain', (await payer.escrowState(o.order_id)).state === ESCROW_STATE.Settled);
+    check('treasury received the 8 USDC', (await balanceOf(treasury)) === before + 8_000_000n);
+  }
+
+  // 8. Any other card-only shop: fulfilled as an exact-amount Virtual Prepaid Visa card.
+  {
+    const { order: o } = await purchase({ amountUsd: '9.00', product: 'voucher', merchant: 'example-shop.com' }, deps);
+    check('unlisted shop reaches ready', o.phase === 'ready', o.error ?? '');
+    check(
+      'unlisted shop gets a Virtual Prepaid Visa card',
+      o.voucher?.rail === 'virtual_card' && o.voucher.brand === 'Virtual Visa' && o.voucher.product_id === VIRTUAL_VISA_PRODUCT_ID,
+      `${o.voucher?.rail}/${o.voucher?.brand}/${o.voucher?.product_id}`,
+    );
+  }
+
+  // 9. The voucher supplier fails three times: the order is refunded on-chain.
+  {
+    voucherDown = true;
+    const before = await balanceOf(agent.address);
+    const { order: o } = await purchase({ amountUsd: '6.00', product: 'voucher', merchant: 'amazon' }, deps);
+    check('voucher supplier failure ends in a refund', o.phase === 'refunded', o.error ?? '');
+    check('agent got the voucher payment back', (await balanceOf(agent.address)) === before);
+    voucherDown = false;
+  }
+
+  // 10. The server disappears after payment: the agent takes its money back after 30 minutes.
   {
     const before = await balanceOf(agent.address);
     const { order: o } = await client.createOrder({ amount_usd: '3.00', product: 'card' }, crypto.randomUUID());
