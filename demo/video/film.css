@@ -84,3 +84,12 @@ code, .mast, .footer, .tag, .source, .record { font-family: ui-monospace, monosp
 #uniswap .funding-flow { margin: 0; }
 #uniswap .funding-flow span { padding: 16px 27px; }
 #uniswap .captured { max-width: 1510px; }
+.stack-track { position: relative; display: grid; grid-template-columns: .95fr 1fr 1fr 1.05fr; gap: 22px; padding-top: 37px; }
+.stack-wire { position: absolute; inset: 11px 0 auto; height: 3px; background: #c3a8ff; transform-origin: left; }
+.stack-pulse { position: absolute; left: 28px; top: 2px; width: 20px; height: 20px; z-index: 2; border-radius: 50%; background: #f5eaff; box-shadow: 0 0 20px #c3a8ff; }
+.stack-step { position: relative; min-height: 240px; padding: 24px 26px; border: 2px solid #6d5d88; border-radius: 15px; background: #211a2d; }
+.stack-step::before { content: ''; position: absolute; left: 30px; top: -35px; width: 13px; height: 13px; border-radius: 50%; background: #c3a8ff; box-shadow: 0 0 15px #c3a8ff; }
+.stack-step span { font: 23px ui-monospace, monospace; color: #c3a8ff; }
+.stack-step strong { display: block; margin: 12px 0; color: #f3eff9; font-size: 46px; letter-spacing: -.045em; }
+.stack-step p { color: #ddd1ef; font-size: 26px; line-height: 1.22; }
+.stack-route { display: flex; flex-wrap: wrap; gap: 16px 28px; border: 2px solid #766298; border-radius: 14px; background: #2a2040; padding: 22px 26px; font-size: 29px; font-weight: 600; }

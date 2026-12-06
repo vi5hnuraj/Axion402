@@ -1,54 +1,52 @@
-AXION402 / ENS PRIZE DEMO / LITHIC SANDBOX
-Picture cut  2:54 · 16:9 · Sepolia testnet
+AXION402 / ENS PRIZE DEMO / SEPOLIA
+Picture cut  2:54 · 16:9 · Sepolia testnet · Lithic sandbox
 
-Read only the VO lines. Record one take per numbered section, or leave a short pause between sections in a single WAV.
+Read only the VO lines. Leave a short pause between takes.
 Pronounce Axion402 “AX-ee-on four-oh-two,” Lithic “LITH-ik,” ENS “E N S,” and Sepolia “seh-POH-lee-uh.”
-Pause briefly after “fifty cents” in shot 1 and “one cent” in shot 7.
 
-01  00:00–00:10  TWO ORDERS
-SHOW  Put the real shop receipt and refund row side by side. Reveal the refund after the approval.
-VO  “Two orders from the same agent. Fifty cents each. Lithic approves the first. The second is refunded after the owner changes one ENS record.”
+01  00:00–00:10  SAME PRICE, DIFFERENT OUTCOME
+SHOW  Reveal the approved receipt. Then reveal the refunded order beside it.
+VO  “Two fifty-cent orders. The first clears checkout. On the second, one change in E N S sends the money back.”
 
-02  00:10–00:24  THE WEBSITE
-SHOW  Slide the live landing page into frame. Let the navigation and the Lithic sandbox label stay readable.
-VO  “This is Axion four-oh-two. Agents pay into crypto escrow to fund a test card. Owners set the rules in ENS. This demo uses Sepolia test U S D C and Lithic sandbox cards.”
+02  00:10–00:28  WHY THE STACK MATTERS
+SHOW  Light up the four stages in order. Before the card stage, reveal the fresh ENS check and its two outcomes.
+VO  “E N S tells us who the agent is and what it can spend. Uniswap buys the missing U S D C. Sepolia escrow holds the payment. Lithic supplies the test card after we check the rules again.”
 
-03  00:24–00:40  THE DASHBOARD
-SHOW  Move from the signed-in Overview to Agents, then to the public shopper dashboard. Hold on the wallet, 24-hour spend, remaining budget, and approval threshold.
-VO  “The account dashboard shows spend and linked agents. Open the shopper’s public page to see its signing wallet, how much it has left to spend, and when orders need approval.”
+03  00:28–00:45  THE WEBSITE AND DASHBOARD
+SHOW  Start on the live site. Move into the signed-in Overview and Agents, then open the public agent dashboard.
+VO  “This is Axion four-oh-two. An agent with crypto can fund a card checkout. The owner can open the dashboard to see the agent’s wallet, limits, spending, and approvals.”
 
-04  00:40–00:55  ENS RULES
-SHOW  Focus the real rules table on shopper.axion402.eth. Highlight the $2.00 per-card cap. Show the daily limit, allowed hosts, and parent records. End on the service name.
-VO  “The agent’s ENS name holds its status, limits, and allowed checkout hosts. The parent name can set stricter limits. The service name tells agents where to find the API and escrow.”
+04  00:45–00:59  POLICY BELONGS TO THE OWNER
+SHOW  Read the ENS rules on the public dashboard. Punch in on the two-dollar cap and the allowed shop host.
+VO  “The owner sets a two-dollar per-card cap in E N S and allows this checkout host. Axion also reads the service name to find the API and escrow.”
 
-05  00:55–01:11  THE FIRST PAYMENT
-SHOW  Animate the quote, test USDC, and settlement sequence. Reveal Order A on the dashboard, then hold the full settlement transaction hash.
-VO  “The agent asks for a fifty-cent sticker pack. Axion checks ENS and sends a quote. The agent funds escrow on Sepolia. Once Lithic’s sandbox creates the test card, Axion settles the escrow.”
+05  00:59–01:16  UNISWAP BUYS THE EXACT SHORTFALL
+SHOW  Step from a zero USDC balance through the exact-output swap to 0.50 USDC. Hold the full Uniswap transaction ID.
+VO  “The agent starts with Sepolia E T H and zero U S D C. The shop costs fifty cents. Uniswap buys exactly half a U S D C, enough to pay this quote.”
 
-06  01:11–01:27  LITHIC CHECKOUT
-SHOW  Move into the actual shop. Show its Lithic sandbox tag and the receipts for card ending 5941, approved first, then declined on reuse.
-VO  “The agent checks out at the demo shop. Lithic’s sandbox approves the fifty-cent charge. A second charge on that card is declined because the first charge used the full card limit.”
+06  01:16–01:33  ESCROW AND SANDBOX CHECKOUT
+SHOW  Show the payment flow and full settlement hash. Cut to the Lithic shop and reveal the two receipts.
+VO  “Escrow holds the payment while Axion checks policy again. Lithic issues the test card, escrow settles, and the shop approves the purchase. A repeat charge exceeds the card’s spend limit.”
 
-07  01:27–01:44  THE OWNER CHANGES THE CAP
-SHOW  Introduce Order B with its existing $0.50 quote. Animate $2.00 to $0.01 beside the captured dashboard showing the new cap. Hold the full ENS write hash.
-VO  “Now the agent has another fifty-cent quote. Before it pays, the owner lowers the cap from two dollars to one cent in ENS. You can see the confirmed change here.”
+07  01:33–01:49  THE OWNER LOWERS THE LIMIT
+SHOW  Keep the second fifty-cent quote visible as the owner’s ENS cap goes from $2.00 to $0.01. Show the confirmed write ID.
+VO  “The agent gets another fifty-cent quote. Before it pays, the owner lowers the cap from two dollars to one cent. Here’s the confirmed write on Sepolia.”
 
-08  01:44–02:01  THE FRESH POLICY CHECK
-SHOW  Show the full second payment hash, then reveal the actual blocked decision and its ENS block 12281506.
-VO  “The old quote still lets the agent pay into escrow. Axion reads ENS again before calling Lithic. Fifty cents is above the new cap, so the order is blocked before card issuance.”
+08  01:49–02:06  THE PENDING ORDER SEES THE NEW RULE
+SHOW  Hold the second payment ID. Draw attention to the blocked decision and the ENS block where Axion read the one-cent cap.
+VO  “The existing quote still lets the agent pay escrow. Before it can issue a card, Axion reads E N S again. The one-cent cap blocks this order.”
 
-09  02:01–02:19  THE FULL REFUND
-SHOW  Hold the Refunded row and empty card column. Animate the transfer back to the original payer, then hold the complete Sepolia refund transaction hash.
-VO  “The escrow sends the full half U S D C back to the wallet that paid. You can verify the transfer on Sepolia. The owner changed the outcome while that order was still open.”
+09  02:06–02:23  ESCROW RETURNS EVERY CENT
+SHOW  Trace the 0.50 USDC from escrow to the original payer, show the refund ID, and hold the refunded status.
+VO  “Escrow returns all half a U S D C to the same wallet. The refund is a real Sepolia transaction. We verified the transfer and restored the original cap.”
 
-10  02:19–02:35  UNISWAP FUNDS AN EMPTY WALLET
-SHOW  Reveal Sepolia ETH, exactly 0.50 USDC, then Lithic sandbox. Hold the full Uniswap swap hash and reveal the approved receipt for funding.axion402.eth.
-VO  “We also ran the checkout from a test wallet holding zero U S D C. Uniswap swapped Sepolia E T H for exactly half a U S D C. The order cleared escrow, and Lithic approved checkout.”
+10  02:23–02:39  CHECK THE LIVE AUDIT TRAIL
+SHOW  Cycle through signed-in Orders, Audit, and Approvals. End on the public agent page showing the order result and transaction links.
+VO  “The Orders page shows what happened to the payment. The Audit page records which rule applied. The dashboard links both outcomes to the underlying transactions.”
 
-11  02:35–02:54  THE AUDIT TRAIL
-SHOW  Cut through the signed-in Orders, Decisions, and Approvals pages, then pan the public audit trail. Keep the live dashboard URL and no-key verification command visible. Hold the final frame for two seconds.
-VO  “The account dashboard brings orders, decisions, and approvals together. The public audit trail shows both outcomes and links to the transactions. Open the dashboard or run the verifier in the repo. That’s Axion four-oh-two.”
+11  02:39–02:54  VERIFY THE COMPLETE WORKFLOW
+SHOW  Present the approved checkout, full refund, and restored cap. Hold the demo URL and verification command through the last frame.
+VO  “We ran both paths end to end on Sepolia with Lithic’s sandbox. Open the dashboard, or run the verifier from the repo to check the transactions yourself.”
 
 Recording handoff
-Keep breaths and pauses natural. Give each take a short clean lead-in and tail. Leave background music out of the recording.
-The picture uses captured live website screens and transaction details verified on Sepolia.
+Leave a short clean lead-in and tail for each take. The picture cut is silent so you can record over it.
