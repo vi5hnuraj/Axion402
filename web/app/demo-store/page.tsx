@@ -26,9 +26,8 @@ export default async function DemoStore() {
         </span>
       </div>
       <p className="mt-3 max-w-2xl text-zinc-300">
-        A stand-in for any online store that takes cards. Agents buy here with the single-use card Axion402 issued them.
-        The agent’s checkout tool sends the card straight to this shop, so the model never sees the number. The first
-        charge on a card is approved; a second one is declined by the issuer.
+        Use an Axion402 test card to try checkout and see the issuer’s approval or decline in the receipts below.
+        The agent’s checkout tool sends the test card directly to this shop.
       </p>
 
       <section className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

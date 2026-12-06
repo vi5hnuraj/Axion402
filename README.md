@@ -1,11 +1,11 @@
 # Axion402
 
-An AI agent pays in crypto and gets back a single-use card for one exact purchase, within limits its owner sets in ENS.
+An AI agent funds a test-card purchase with crypto. The owner sets spending rules in ENS, and Axion402 checks those rules again before releasing money from escrow.
 
 - **The owner sets the rules in ENS.** The agent has a name such as `shopper.alice.eth`. Its address record is the agent's wallet, and its text records hold the limits: per-card cap, daily cap, an approve-above amount and a status. Only the owner can change them, and every order reads them live.
 - **No API keys.** The agent signs each request with its wallet. The server looks the name up in ENS and checks the signature against the address there.
-- **The money sits in escrow until the card exists.** The agent pays into a contract that accepts only the quoted amount, only from that agent, and only once. The server issues the card, then releases the money. If anything goes wrong, the payment goes back to the agent, and the agent can pull it back itself after 30 minutes.
-- **The model never sees the card number.** The MCP checkout tool sends the card to the shop directly. The shop must be the merchant named when the card was bought.
+- **The money sits in escrow until the card exists.** The contract accepts only the quoted amount, only from that agent, and only once. If issuance fails, the server can refund the order. The agent can also reclaim funds that are still in escrow after 30 minutes.
+- **The SDK sends card details directly to the shop.** Checkout requires the host named on the order and rejects redirects. A separate MCP tool can reveal test-card details for manual entry.
 - **Pay with ETH.** If the agent is short of USDC, the SDK swaps ETH for the exact amount through the Uniswap API.
 
 > **Test cards only.** Cards come from a simulated issuer or from the Lithic sandbox. They are labelled as test cards everywhere and cannot be spent at real merchants. The issuer sits behind an adapter (`backend/src/issuer/`), which is where a real card program would plug in.
@@ -21,11 +21,13 @@ Agent (Claude via MCP, or the CLI) ── signed requests ──► server    Ca
 
 1. `POST /v1/orders` checks the agent's ENS rules. It refuses the order, parks it for the owner's approval (202), or answers **402 Payment Required** with a quote signed under EIP-712 and valid for five minutes.
 2. The agent calls `pay(orderId, amount, expiry, signature)` on the escrow, swapping ETH for USDC first if needed.
-3. The server confirms the payment on-chain at the configured depth. It then reads ENS again: if the agent was paused or put on hold, it refunds. Otherwise it creates a single-use card limited to the amount, using the order id as the issuer's idempotency key, and sends `settle`.
+3. The server confirms payment on-chain at the configured depth, then reads ENS again. A pause, hold, or spending cap that blocks the order triggers a refund. Otherwise, the server requests a test card capped at the order amount and uses the order id as the issuer's idempotency key before sending `settle`.
 4. The card can be read only after the contract shows the order as **Settled**. If the issuer fails three times, the card is closed and the escrow refunds the agent.
-5. The agent checks out. The first charge is approved; a second charge, or one over the limit, is declined by the issuer.
+5. The agent checks out through the demo shop. The bundled test issuer declines reuse after the first approved charge. The Lithic adapter requests `SINGLE_USE` with a lifetime cap. See the sandbox verification below for the observed behavior.
 
 Order phases: `awaiting_approval`, `awaiting_payment`, `paid`, `ready`, `refunded`, `rejected`, `expired`, `failed`.
+
+The agent API uses HTTP 402 with an Axion402 escrow quote. A standard x402 client needs a separate integration for this payment flow.
 
 ## ENS records
 
@@ -124,7 +126,7 @@ The CLI also has `axion buy`, `axion status`, `axion resume` and `axion refund`.
 - The SDK checks every quote before paying: chain, escrow (from ENS), token (read from the escrow itself) and amount. It checks every swap before signing: the router must be a known Uniswap router, and the value must be within the quote and the configured ETH limit.
 - Signed requests cover the service name, method, path, timestamp, idempotency key and body hash. Each signature is accepted once, within a two-minute window.
 - The daily-cap check and the order insert are one conditional SQL statement, so two simultaneous orders cannot both slip under the cap.
-- The server stores the issuer's card token and the last four digits, never the card number.
+- The orders table stores the issuer token and masked card metadata. The bundled issuer stores generated test credentials in its own table so it can simulate card authorizations.
 - The agent wallet is a hot key that holds a small float by design. The ENS caps bound what a stolen key can spend.
 
 ## Status
@@ -135,7 +137,16 @@ Verified locally:
 - 13 contract tests
 - the 15-check `e2e:local` run above
 
-Sepolia deployment, the live Uniswap swap, the Lithic sandbox run and the ENSv2 freeze-role grant run from `gates/` and `scripts/` once keys are set. Their results and transaction links go here.
+**Lithic sandbox, December 6, 2026.** `npm run gate:lithic` verified a $12 lifetime cap. The issuer declined a $13 authorization, approved $7, and declined a subsequent $6 authorization. The separate `npm run gate:lithic -- --probe-partial` check observed two approved $5 authorizations on one $12 card. Use the bundled issuer to demo strict one-use behavior and the Lithic gate to demo the live issuer and spend ceiling. Both runs close the test card when finished. [Lithic single-use card guide](https://docs.lithic.com/docs/agentic-single-use-cards)
+
+**Public deployment evidence.** A working Sepolia checkout, resolving service and agent records, the ENSv2 freeze-role grant, and a live Uniswap swap still need transaction links and a public demo URL. The live checks are in `gates/` and `scripts/`.
+
+## Demo walkthrough
+
+1. Show the agent's ENS name, its address, and the cap inherited from its parent.
+2. Show a $12 order through the 402 quote, the escrow payment, and the demo shop's receipt.
+3. Lower the cap after a second quote. Show the order record with the ENS block and refusal reason, then show the escrow refund.
+4. For the local replay, run `npm run e2e:local`. It uses the actual escrow contract on Hardhat, in-memory ENS records, and the bundled test issuer. It demonstrates the refund after an ENS pause and the refusal of an over-cap order.
 
 ## Prize notes
 

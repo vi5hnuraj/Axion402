@@ -3,9 +3,9 @@ import { Metadata } from 'next';
 import SiteHeader from '@/app/components/SiteHeader';
 
 export const metadata: Metadata = {
-  title: { default: 'Axion402: single-use cards for AI agents', template: '%s · Axion402' },
+  title: { default: 'Axion402: spending controls for AI agents', template: '%s · Axion402' },
   description:
-    'An AI agent pays in crypto and gets a single-use test card for one exact purchase, within limits its owner sets in ENS.',
+    'Fund a test-card purchase with crypto and set the agent’s spending limits in ENS.',
 };
 
 export default function RootLayout({

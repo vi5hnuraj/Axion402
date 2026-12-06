@@ -13,11 +13,11 @@ const POINTS = [
   },
   {
     title: 'The money waits in escrow',
-    body: 'The agent pays the exact quoted USDC into a contract that accepts it only from that agent, only once. It is released after the card exists, refunded if anything fails, and the agent can pull it back itself after 30 minutes.',
+    body: 'The contract accepts the quoted USDC from the named agent once. It releases funds after card issuance. The agent can reclaim any unsettled payment after 30 minutes.',
   },
   {
-    title: 'The model never sees the card',
-    body: 'The checkout tool sends the card straight to the shop named when the card was bought, and the model gets only the last four digits. A separate tool shows the full card, for shops without an API, and the model has to call it on purpose.',
+    title: 'Checkout sends card details directly to the shop',
+    body: 'The checkout tool sends the card to the named shop and returns its receipt. A separate tool can reveal test-card details for manual entry.',
   },
   {
     title: 'It can pay with ETH',
@@ -29,8 +29,8 @@ const STEPS = [
   ['Ask', 'The agent signs a request with its wallet. No API keys: the server checks the signature against the address in the agent’s ENS name.'],
   ['Check', 'The server reads the agent’s ENS records, and its parent’s, at one block. It refuses, waits for the owner’s approver, or answers 402 Payment Required with a quote valid for five minutes.'],
   ['Pay', 'The agent swaps ETH for USDC if it needs to, then pays the quote into the escrow contract.'],
-  ['Issue', 'Once the payment is confirmed, the server reads ENS again (a paused agent is refunded), creates a single-use card for exactly that amount, then releases the escrow.'],
-  ['Spend', 'The agent checks out. The first charge is approved; a second charge on the same card is declined by the issuer.'],
+  ['Issue', 'Once payment is confirmed, the server rechecks the active ENS caps and pauses. It refunds a blocked order or issues a test card capped at the quoted amount and settles the escrow.'],
+  ['Spend', 'The agent sends the test card to the demo shop and reads the approval or decline in its receipt.'],
 ] as const;
 
 export default async function Home() {
@@ -47,8 +47,8 @@ export default async function Home() {
   return (
     <MarketingPage>
       <HeroCard
-        title="Single-use cards for AI agents, with limits set in ENS"
-        subtitle="An AI agent pays in crypto and gets a card for one exact purchase. Its owner sets the limits as ENS records, and the money sits in escrow until the card exists."
+        title="Give an AI agent a card with a budget you control"
+        subtitle="An AI agent pays in crypto for a test card. Its owner sets the budget in ENS, and USDC stays in escrow until the card exists."
         actions={actions}
       >
         <p className="mt-6 max-w-2xl text-sm text-amber-200/90">
