@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Icon from '@/app/components/dashboard/Icon';
 import SetupPanel from '@/app/components/dashboard/SetupPanel';
@@ -15,6 +15,7 @@ type Fields = Record<string, string>;
 /** Create an agent, then follow its setup live without leaving the drawer. */
 export default function NewAgentDrawer({ closeHref }: { closeHref: string }) {
   const router = useRouter();
+  const formId = useId();
   const [created, setCreated] = useState<Created | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -34,31 +35,38 @@ export default function NewAgentDrawer({ closeHref }: { closeHref: string }) {
     setFieldErrors({});
     try {
       const res = await fetch('/api/agents', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
-      const data = (await res.json()) as Created & { error?: { message?: string; details?: { fields?: Fields } } };
       if (!res.ok) {
-        setFieldErrors(data.error?.details?.fields ?? {});
-        throw new Error(data.error?.message ?? 'Could not create the agent');
+        const data = (await res.json().catch(() => null)) as { error?: { message?: string; details?: { fields?: Fields } } } | null;
+        const fields = data?.error?.details?.fields;
+        if (fields && Object.keys(fields).length) setFieldErrors(fields);
+        else setError(data?.error?.message ?? 'Could not create the agent');
+        return;
       }
-      setCreated(data);
+      setCreated((await res.json()) as Created);
       router.refresh();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not create the agent');
+    } catch {
+      setError('Could not create the agent. Try again.');
     } finally {
       setBusy(false);
     }
   }
 
-  const input = (name: string, label: string, props: React.InputHTMLAttributes<HTMLInputElement>, hint?: string) => (
-    <label className="block">
-      <span className="d-label !text-[10.5px]">{label}</span>
-      <input name={name} className="d-input mt-2" aria-invalid={Boolean(fieldErrors[name])} {...props} />
-      {fieldErrors[name] ? (
-        <span className="mt-1.5 block text-[12px] text-[#dc2626]">{fieldErrors[name]}</span>
-      ) : hint ? (
-        <span className="mt-1.5 block text-[12px] leading-relaxed text-[#7d7797]">{hint}</span>
-      ) : null}
-    </label>
-  );
+  const input = (name: string, label: string, props: React.InputHTMLAttributes<HTMLInputElement>, hint?: string) => {
+    const id = `${formId}-${name}`;
+    const descriptionId = `${id}-description`;
+    const fieldError = fieldErrors[name];
+    return (
+      <div>
+        <label htmlFor={id} className="d-label !text-[10.5px]">{label}</label>
+        <input id={id} name={name} className="d-input mt-2" aria-invalid={Boolean(fieldError)} aria-describedby={fieldError || hint ? descriptionId : undefined} {...props} />
+        {fieldError ? (
+          <p id={descriptionId} role="alert" className="mt-1.5 text-[12px] text-[#dc2626]">{fieldError}</p>
+        ) : hint ? (
+          <p id={descriptionId} className="mt-1.5 text-[12px] leading-relaxed text-[#7d7797]">{hint}</p>
+        ) : null}
+      </div>
+    );
+  };
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label={created ? 'Set up agent' : 'New agent'}>
@@ -95,7 +103,7 @@ export default function NewAgentDrawer({ closeHref }: { closeHref: string }) {
                 {input('daily_cap_usd', 'Most per day (USD)', { inputMode: 'decimal', defaultValue: '50' })}
               </div>
               {input('approve_above_usd', 'Ask me to approve above (USD)', { inputMode: 'decimal', placeholder: 'Optional' }, 'Orders above this wait in Approvals for the approver’s signature.')}
-              {error && <p className="rounded-md border border-[#ef4444]/30 bg-[#ef4444]/10 px-3 py-2 text-[13px] text-[#b91c1c]">{error}</p>}
+              {error && <p role="alert" className="rounded-md border border-[#ef4444]/30 bg-[#ef4444]/10 px-3 py-2 text-[13px] text-[#b91c1c]">{error}</p>}
               <button type="submit" className="d-btn w-full !py-2.5 !text-[13px]" disabled={busy}>
                 {busy ? 'Creating…' : 'Create agent'}
               </button>

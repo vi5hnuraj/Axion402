@@ -1,4 +1,4 @@
-import { AxionError, type BudgetView, type OrderView, type UserView } from '@axion402/core';
+import { AxionError, SEPOLIA_CHAIN_ID, type BudgetView, type OrderView, type UserView } from '@axion402/core';
 import { getSessionUser, walletBalances, type AppContext, type OwnedAgent, type WalletBalances } from '@axion402/backend';
 import { timeAgo } from '@/app/lib/format';
 import { SESSION_COOKIE, readCookie } from '@/app/lib/session';
@@ -59,12 +59,22 @@ export async function agentStatus(ctx: AppContext, agent: OwnedAgent): Promise<A
   const balances = agent.address ? await walletBalances(ctx.cfg, agent.address) : null;
   const connected = agent.address !== null;
   const rulesOk = connected && budget !== null;
-  const funded = balances !== null && (Number(balances.usdc) > 0 || Number(balances.eth) > 0);
+  const hasGas = balances !== null && Number(balances.eth) > 0;
+  const hasUsdc = balances !== null && Number(balances.usdc) > 0;
+  const canSwap = ctx.cfg.CHAIN_ID === SEPOLIA_CHAIN_ID && ctx.uniswap !== null;
+  const funded = hasGas && (hasUsdc || canSwap);
   const paused = budget !== null && budget.status !== 'active';
 
   const state: AgentState = !connected ? 'waiting' : !rulesOk ? 'needs_rules' : paused ? 'paused' : !funded ? 'needs_funds' : 'ready';
 
   const held = (b: WalletBalances) => `${trim(b.usdc)} USDC · ${trim(b.eth, 4)} ETH`;
+  let fundingDetail = 'Send Sepolia USDC for purchases and Sepolia ETH for gas.';
+  if (balances) {
+    fundingDetail = `Now ${held(balances)}. ${fundingDetail}`;
+    if (funded) fundingDetail = hasUsdc ? held(balances) : `${held(balances)}. Uniswap can buy the USDC needed at checkout.`;
+    else if (hasUsdc) fundingDetail = `Now ${held(balances)}. Send Sepolia ETH to cover gas.`;
+    else if (hasGas) fundingDetail = `Now ${held(balances)}. Send Sepolia USDC for purchases.`;
+  }
   const steps: SetupStep[] = [
     {
       key: 'handshake',
@@ -93,9 +103,7 @@ export async function agentStatus(ctx: AppContext, agent: OwnedAgent): Promise<A
     {
       key: 'funded',
       title: funded ? 'Funded' : 'Awaiting deposit',
-      detail: funded
-        ? held(balances!)
-        : `Send Sepolia USDC to the agent wallet, plus a little Sepolia ETH for gas.${balances ? ` Now ${held(balances)}.` : ''}`,
+      detail: fundingDetail,
       done: funded,
     },
     {
