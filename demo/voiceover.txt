@@ -1,0 +1,41 @@
+AXION402 — ETHGLOBAL AGENTIC MARKETS
+
+Target runtime 2:35–2:50. Record in 16:9 at 1080p with narration and no music.
+Read the voiceover paragraphs aloud. Use the shot notes to cut the screen recording.
+Replay the two orders with npm run e2e -- --lower-cap. Capture the public pages and transaction receipts. Keep wallet settings and full card details out of frame.
+
+00:00–00:18  THE STAKES
+Shot: Open on the live agent page. Frame the per-card cap and the order list. Put “Can the owner still stop it?” on screen.
+
+Voiceover
+An AI agent has a quote and enough money to pay it. Can its owner still stop the purchase? I’m going to let this agent buy a fifty-cent sticker pack, then lower its spending cap while a second quote is open. Watch what happens to the payment.
+
+00:18–00:43  THE RULES
+Shot: Open shopper.axion402.eth on the agent page. Highlight the agent wallet and card cap. Briefly show axion402.eth and the service URL and escrow records.
+
+Voiceover
+This is shopper dot axion four-oh-two dot eth. Its ENS address identifies which wallet can sign requests. The owner sets how much that agent can spend per card and per day. The SDK also looks up the service URL and escrow address in ENS. Here’s the starting cap.
+
+00:43–01:16  THE APPROVED PURCHASE
+Shot: Show the first signed order, the fifty-cent quote, and the Sepolia payment link. Cut past confirmation waits. Match the order on the agent page to the approved sticker-pack receipt in the demo shop. Keep the Sepolia and test-card labels visible.
+
+Voiceover
+I’m using Axion’s command-line agent to buy this sticker pack. The server checks ENS and returns a fifty-cent quote. The agent pays half a test U S D C into escrow. Once the card is issued, the escrow settles. The agent sends the test card directly to the demo shop. There’s the approved receipt.
+
+01:16–01:51  THE OWNER CHANGES THE CAP
+Shot: Show a fresh fifty-cent quote for the same agent. Then show the confirmed ENS write setting axion.card-cap to 0.01. Show the agent paying the original quote and cut to the order decision. Keep the second order ID visible through the cut.
+
+Voiceover
+Now the agent has a second fifty-cent quote. Before it pays, I use the owner wallet to lower the card cap to one cent in ENS. The original quote is still open, so the agent can send that payment to escrow. Before issuing anything, Axion checks the ENS records again. The new cap blocks the order.
+
+01:51–02:17  THE REFUND
+Shot: Hold on the refunded order, its ENS block, and the cap reason. Open the linked Sepolia refund transaction. Zoom to the token transfer and match the recipient to the agent wallet. Give the receipt time to read.
+
+Voiceover
+Here’s the block where Axion saw the new limit. This order has a refund transaction and no card. Open the refund on Sepolia and you can see the full half U S D C go back to the same wallet that paid. The owner’s change took effect before the funds settled.
+
+02:17–02:40  CLOSE
+Shot: End on two real order outcomes, “Approved” and “Refunded.” Keep the live demo URL and GitHub repository visible through the end.
+
+Voiceover
+Both orders ran through the same agent and the same escrow. The only change was the limit the owner set in ENS. That’s Axion four-oh-two. An agent can buy what it needs, and its owner can change the budget while an order is still in flight.

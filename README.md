@@ -13,7 +13,7 @@ An AI agent funds a test-card purchase with crypto. The owner sets spending rule
 ## How an order works
 
 ```
-Owner wallet ── writes rules ──► ENS (Sepolia) ◄── reads rules live ── Axion402 server (Next.js on Vercel)
+Owner wallet ── writes rules ──► ENS (Sepolia) ◄── reads rules live ── Axion402 server
                                                                          │                  │
 Agent (Claude via MCP, or the CLI) ── signed requests ──► server    Card issuer         AxionEscrow
      └── Uniswap API: ETH → exact USDC ── pay(orderId, amount, quote) ────────────────────────┘
@@ -83,6 +83,7 @@ npm run e2e:local    # real escrow on a Hardhat node + real server code + real S
 - an approved order through to a usable card, with the second charge declined
 - the contract refusing a second payment of the same order
 - an over-cap refusal
+- a lower card cap after a quote, with a full on-chain refund before issuance
 - a pause between quote and payment, ending in an on-chain refund
 - an issuer failure, ending in an on-chain refund
 - the agent refunding itself after the 30-minute delay
@@ -109,9 +110,18 @@ npm run e2e:local    # real escrow on a Hardhat node + real server code + real S
    ```
 6. Run the end-to-end check and the soak run:
    ```powershell
-   npm run e2e -- --pause
+   npm run e2e -- --lower-cap
    npm run soak -- --count 10
    ```
+
+For Cloudflare Workers, the `web/wrangler.jsonc` config uses the native D1 binding `AXION_DB`. Provide `SEPOLIA_RPC_URL`, `ESCROW_ADDRESS`, and the funded Sepolia `OPERATOR_PRIVATE_KEY` as Worker secrets. The Worker runs the same routes and schema as the Next.js deployment, with a scheduled reconciliation job. Build and deploy with Wrangler from the workspace root.
+
+```powershell
+npm run build:vinext -w web
+npm run deploy:vinext -w web
+```
+
+The cap-change check makes a $0.50 purchase, obtains a second $0.50 quote, writes a $0.01 cap in ENS, pays the existing quote, and waits for the refund. It restores the original cap afterward. Use a dedicated Sepolia demo agent with enough gas and test USDC for both payments. The cap write needs the ENS owner’s key locally. Keep it separate from the Worker and agent keys.
 
 ### Use it from Claude Code
 
@@ -144,18 +154,29 @@ Verified locally:
 
 - unit tests for the policy, signing, the order lifecycle, the SDK, the Uniswap and Lithic adapters (with mocked responses) and the shop
 - 13 contract tests
-- the 15-check `e2e:local` run above
+- the 18-check `e2e:local` run above
 
 **Lithic sandbox, December 6, 2026.** `npm run gate:lithic` verified a $12 lifetime cap. The issuer declined a $13 authorization, approved $7, and declined a subsequent $6 authorization. The separate `npm run gate:lithic -- --probe-partial` check observed two approved $5 authorizations on one $12 card. Use the bundled issuer to demo strict one-use behavior and the Lithic gate to demo the live issuer and spend ceiling. Both runs close the test card when finished. [Lithic single-use card guide](https://docs.lithic.com/docs/agentic-single-use-cards)
 
-**Public deployment evidence.** A working Sepolia checkout, resolving service and agent records, the ENSv2 freeze-role grant, and a live Uniswap swap still need transaction links and a public demo URL. The live checks are in `gates/` and `scripts/`.
+**Public deployment.** [Axion402 on Cloudflare Workers](https://axion402.ajnasnb.workers.dev/), the [agent dashboard](https://axion402.ajnasnb.workers.dev/agents/shopper.axion402.eth), and the [Sepolia escrow contract](https://sepolia.etherscan.io/address/0xeea9b25BCa81Bc1ac4a7e2Fa7e605c4A22826E14).
+
+**Sepolia ENS names.** `axion402.eth` publishes the API and escrow records. `shopper.axion402.eth` resolves to the demo wallet and holds the owner’s spending rules. [Service registration](https://sepolia.etherscan.io/tx/0x21d67a22e7fd837b36f99aac9f8a0aeb82d89e76effc3cb3129ad2bd8f5d4d8b) · [Agent registration](https://sepolia.etherscan.io/tx/0x910af8e79757d9f225508a669ac4013a315a1238b74bb04f79ed02b793a0f03b)
+
+**Verified Sepolia run, December 6, 2026.** All eight checks passed against the public Worker. The demo uses the bundled test-card issuer and Sepolia test USDC.
+
+| Outcome | Evidence |
+|---|---|
+| The $0.50 sticker-pack checkout was approved. A second charge on its card was declined. | [Payment](https://sepolia.etherscan.io/tx/0x46b09460fe90966e111c8828969096953805fe82c8961dd5b370d069b066c263), [settlement](https://sepolia.etherscan.io/tx/0x81b27eab35cf0edbdd9453a1b4038b0a1fe3bb9f013d103261e2eba0f3af6a28), [shop receipts](https://axion402.ajnasnb.workers.dev/demo-store) |
+| The owner lowered the cap from $2.00 to $0.01. The second $0.50 payment was fully refunded before card issuance. | [ENS cap change](https://sepolia.etherscan.io/tx/0xe79106ab4804b2d4e769b32235e7d8167083da95221c98f389df6e1833120d57), [payment](https://sepolia.etherscan.io/tx/0xeb32347ed0b0894a2e446e12f9521063db3fc5520a8acce09cf6b2fb6a5a259e), [refund](https://sepolia.etherscan.io/tx/0x750e1eb5c82ae748bad4120a9490c7fbcfb1cae059fff5211274fcde9651c30f), [cap restored](https://sepolia.etherscan.io/tx/0x00435ce4dad518f3058dc62bbc7dc7bb866240c186e7f551accd5f4635155e19) |
 
 ## Demo walkthrough
 
 1. Show the agent's ENS name, its address, and the cap inherited from its parent.
-2. Show a $12 order through the 402 quote, the escrow payment, and the demo shop's receipt.
+2. Show a $0.50 order through the 402 quote, the escrow payment, and the demo shop's receipt.
 3. Lower the cap after a second quote. Show the order record with the ENS block and refusal reason, then show the escrow refund.
-4. For the local replay, run `npm run e2e:local`. It uses the actual escrow contract on Hardhat, in-memory ENS records, and the bundled test issuer. It demonstrates the refund after an ENS pause and the refusal of an over-cap order.
+4. For the local replay, run `npm run e2e:local`. It uses the actual escrow contract on Hardhat, in-memory ENS records, and the bundled test issuer. It exercises both a cap change after a quote and a pause after payment.
+
+The [recording script](demo/voiceover.txt) follows the Sepolia flow.
 
 ## Prize notes
 
@@ -166,7 +187,7 @@ Verified locally:
 - `core/src/policy.ts` turns the records into a decision.
 - `backend/src/orders.ts` re-reads ENS before money turns into a card.
 - `sdk/src/ens.ts` finds the API and the escrow through the service's own name.
-- ENSv2 specifics: records for `shopper.alice.eth` are written on the owner's resolver with DNS-encoded names, with no subname token (`scripts/lib/ens.ts`). The service can hold a role limited to the one `axion.hold` record (`backend/src/hold.ts`, `gates/ens-role.ts`), so it can freeze an agent that keeps tripping rules but cannot raise a cap or lift the owner's pause.
+- ENSv2 specifics: the demo uses a registered subname and a Permissioned Resolver. It stores records by namehash and supports a role scoped to the `axion.hold` text record (`backend/src/hold.ts`, `gates/ens-role.ts`). The owner keeps control of the spending caps and pause status.
 
 **Uniswap.** The Trading API does a real job in the payment path. When the agent is short of USDC, `backend/src/uniswap.ts` asks `/quote` for an `EXACT_OUTPUT` of exactly the order amount, paid in native ETH, then `/swap` for the transaction. The agent signs it itself after `sdk/src/swap.ts` checks the router allowlist and value limits. `sdk/src/purchase.ts` wires the swap into checkout. Developer feedback is in [FEEDBACK.md](FEEDBACK.md).
 
