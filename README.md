@@ -54,10 +54,19 @@ The service's own name holds `axion.api` (the API URL) and `axion.escrow` (the c
 | `evm/` | `AxionEscrow.sol` with 13 Hardhat tests and an Ignition deploy module |
 | `core/` | shared types: ENS record parsing, the policy function, request signing, the EIP-712 quote, API schemas, the escrow ABI |
 | `backend/` | the server library (no web framework): ENS reads, signed-request auth, the order lifecycle, chain client, issuers, the Uniswap proxy, the freeze role, the demo shop |
-| `web/` | Next.js app. `app/v1/[...path]` serves the agent API; `app/api/shop/*` is the demo shop's checkout. Pages: the landing page, `/agents/<name>` (live ENS rules, budget, orders, decisions and approver sign-off) and `/demo-store` (products, checkout and live receipts) |
+| `web/` | Next.js app. `app/v1/[...path]` serves the agent API; `app/api/shop/*` is the demo shop's checkout; `app/api/auth/*` is sign-up, login, logout and the current user. Pages: the landing page, `/signup` and `/login`, `/agents/<name>` (live ENS rules, budget, orders, decisions and approver sign-off) and `/demo-store` (products, checkout and live receipts) |
 | `sdk/` | agent wallet, signed client, escrow payer, swap, resumable purchase, checkout, the `axion` CLI and the MCP server |
 | `gates/` | one-off checks against Sepolia, Uniswap and Lithic |
 | `scripts/` | ENS setup, deploy parameters, the local and Sepolia end-to-end runs, the soak run |
+
+## Accounts on the website
+
+People can sign up on the site with a username, an email and a password (entered twice). Login is the email and password; there is no email verification or one-time code, because this is a hackathon project. Agents never use these accounts: an agent proves itself with a wallet signature, and agent pages are public reads of public ENS records.
+
+- Users and sessions live in the same database as orders (`users`, `sessions` and `login_failures` tables). Usernames are unique ignoring case, and so are emails.
+- Passwords are stored as salted scrypt hashes, never in clear.
+- A session is a random token in an `HttpOnly` cookie. Only its SHA-256 is stored, and it lasts 30 days.
+- A wrong password and an unknown email give the same answer. After 8 failed logins for one email in 10 minutes, further attempts are refused until the window passes.
 
 ## Run it locally
 
