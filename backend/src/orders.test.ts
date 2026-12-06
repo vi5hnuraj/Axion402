@@ -194,6 +194,27 @@ describe('orders', () => {
     expect(r.body.card).toBeNull();
   });
 
+  it.each([
+    { name: AGENT, records: { cardCap: '10' }, rule: 'card_cap' },
+    { name: 'alice.eth', records: { dailyCap: '15' }, rule: 'daily_cap' },
+  ] as const)('refunds an existing quote when $name tightens the $rule', async ({ name, records, rule }) => {
+    const t = await setup();
+    expect((await t.order('5.00')).status).toBe(402);
+    const created = (await t.order('12.00')).body as OrderView;
+    await t.pay(created);
+    t.ens.update(name, records);
+
+    const pending = await t.call('POST', `/v1/orders/${created.order_id}/confirm`, {});
+    expect(pending.body.tx.settle).toBeNull();
+    expect(pending.body.tx.refund).toMatch(/^0x/);
+    expect(pending.body.decision).toMatchObject({ decision: 'blocked', rule });
+
+    t.chain.mine();
+    const refunded = await t.call('POST', `/v1/orders/${created.order_id}/confirm`, {});
+    expect(refunded.body.phase).toBe('refunded');
+    expect((await t.ctx.orders.load(created.order_id))?.card_token).toBeNull();
+  });
+
   it('refunds after the issuer fails three times', async () => {
     const t = await setup({
       issuer: (db) => {

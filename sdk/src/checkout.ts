@@ -32,6 +32,7 @@ export async function checkout(client: AxionClient, input: CheckoutInput, fetchI
   const card = await client.card(input.orderId);
   const res = await fetchImpl(url, {
     method: 'POST',
+    redirect: 'error',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({
       sku: input.sku,

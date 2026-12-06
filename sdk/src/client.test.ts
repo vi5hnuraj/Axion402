@@ -63,8 +63,9 @@ describe('checkout', () => {
     expect((await client.confirm(order.order_id)).phase).toBe('ready');
 
     const sent: string[] = [];
-    const shop = (async (url: RequestInfo | URL) => {
+    const shop = (async (url: RequestInfo | URL, init?: RequestInit) => {
       sent.push(String(url));
+      expect(init?.redirect).toBe('error');
       return Response.json({ approved: true, reason: 'approved', sku: 'coffee-mug', amount_usd: '5.00', issuer: 'test', test_mode: true });
     }) as typeof fetch;
 

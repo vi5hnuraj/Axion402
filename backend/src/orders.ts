@@ -175,11 +175,11 @@ export class OrderService {
     return row;
   }
 
-  async spentSince(agentName: string, since: number): Promise<number> {
+  async spentSince(agentName: string, since: number, excludeOrderId = ''): Promise<number> {
     const r = await this.db.execute({
       sql: `SELECT COALESCE(SUM(amount_cents), 0) AS spent FROM orders
-            WHERE agent_name = ? AND created_at >= ? AND phase IN (${SPENDING_SQL})`,
-      args: [agentName, since],
+            WHERE agent_name = ? AND created_at >= ? AND phase IN (${SPENDING_SQL}) AND id <> ?`,
+      args: [agentName, since, excludeOrderId],
     });
     return Number(r.rows[0]?.spent ?? 0);
   }
@@ -484,12 +484,12 @@ export class OrderService {
     }
 
     // Approve: check the rules again, now, except the approval threshold itself.
-    const spentOthers = (await this.spentSince(row.agent_name, this.now() - DAY_MS)) - row.amount_cents;
+    const spentOthers = await this.spentSince(row.agent_name, this.now() - DAY_MS, row.id);
     const decision = evaluatePolicy({
       amountCents: row.amount_cents,
       agent: snapshot.records,
       parent: snapshot.parent,
-      spentTodayCents: Math.max(0, spentOthers),
+      spentTodayCents: spentOthers,
     });
     if (decision.decision === 'blocked') {
       await this.recordDecision(snapshot, row.amount_cents, decision, row.id);
@@ -615,7 +615,7 @@ export class OrderService {
       } catch {
         return; // ENS unreachable: issue nothing, try again later.
       }
-      const stop = this.stopReason(snapshot, o);
+      const stop = await this.stopReason(snapshot, o);
       if (stop) {
         await this.startRefund(o, stop);
         return;
@@ -664,16 +664,23 @@ export class OrderService {
   }
 
   /** Why an already-paid order must not get a card, or null if it may. */
-  private stopReason(snapshot: AgentSnapshot, o: OrderRow): string | null {
+  private async stopReason(snapshot: AgentSnapshot, o: OrderRow): Promise<string | null> {
     if (!snapshot.address || !isAddressEqual(snapshot.address, o.agent_address)) return 'agent_address_changed';
-    const parsed = parseAgentRules(snapshot.records);
-    if (!parsed.ok) return `rules_unreadable: ${parsed.rule}`;
-    const ceiling = parseCeilingRules(snapshot.parent);
-    if (!ceiling.ok) return `rules_unreadable: ${ceiling.rule}`;
-    if (ceiling.rules?.status === 'paused') return 'parent_paused_before_issue';
-    if (parsed.rules.status === 'paused') return 'agent_paused_before_issue';
-    if (parsed.rules.hold || ceiling.rules?.hold) return 'agent_on_hold_before_issue';
-    return null;
+    const decision = evaluatePolicy({
+      amountCents: o.amount_cents,
+      agent: snapshot.records,
+      parent: snapshot.parent,
+      spentTodayCents: await this.spentSince(o.agent_name, this.now() - DAY_MS, o.id),
+    });
+    // A quote may already have been released through the approval flow.
+    if (decision.decision !== 'blocked') return null;
+
+    const decisionId = await this.recordDecision(snapshot, o.amount_cents, decision, o.id);
+    await this.patch(o.id, { decision_id: decisionId });
+    if (decision.rule === 'policy_missing' || decision.rule === 'policy_corrupt') {
+      return `rules_unreadable: ${decision.rule}`;
+    }
+    return `${decision.rule}_before_issue`;
   }
 
   private async startRefund(o: OrderRow, reason: string): Promise<void> {
