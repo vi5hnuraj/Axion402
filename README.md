@@ -4,7 +4,7 @@ Axion402 gives an AI agent a way to fund a Web2 checkout with crypto. A direct c
 
 ## ENS prize demo
 
-The **3:06 narrated demo** opens on an illustrative $12 checkout, then shows the direct-card test, the Tremendous reward flow, and the ENS-triggered refund. [Live demo website](https://axion402-tremendous.ajnasnb.workers.dev/) · [Public agent activity](https://axion402-tremendous.ajnasnb.workers.dev/agents/shopper.axion402.eth) · [Timestamped transcript](demo/tremendous-walkthrough/TRANSCRIPT.md) · [Recording script and shot list](demo/tremendous-walkthrough/RECORDING-V2.md)
+The **3:06 narrated demo** opens on an illustrative $12 checkout, then shows the direct-card test, the Tremendous reward flow, and the ENS-triggered refund. [ETHGlobal showcase and video](https://ethglobal.com/showcase/axion402-dv52t) · [Live demo website](https://axion402.ajnasnb.workers.dev/) · [Public activity from the filmed run](https://axion402-tremendous.ajnasnb.workers.dev/agents/shopper.axion402.eth) · [Timestamped transcript](demo/tremendous-walkthrough/TRANSCRIPT.md) · [Recording script and shot list](demo/tremendous-walkthrough/RECORDING-V2.md)
 
 | Demo step | Verified result |
 | --- | --- |
@@ -13,6 +13,8 @@ The **3:06 narrated demo** opens on an illustrative $12 checkout, then shows the
 | ENS cap change and refund | The cap dropped from $2.00 to $0.01 after the quote and before payment. Axion402 blocked reward issuance, and escrow returned all 1.00 USDC to the original wallet. [ENS write](https://sepolia.etherscan.io/tx/0xe3fa0cb313bf351eb9abb3152ee67a1282f439c3cfd71721f814d708546e4eac) · [Refund](https://sepolia.etherscan.io/tx/0xbf806baefd95bb17ce4c8200f3e96a83c8e4382f3562000cc00369e2fce35e2a) |
 
 Verify the two settlements, voucher privacy, cap change, and refund with `node demo/tremendous-walkthrough/verify.mjs`. The app and receipts use Sepolia test USDC and sandbox issuance. Production use depends on the merchant’s card acceptance and the issuing program.
+
+The main Worker also prepared a live Uniswap swap that delivered exactly 0.50 test USDC, and a separate $1.00 Tremendous prepaid Visa order settled through its escrow. The public order receipt omits the redemption link and code. [Swap](https://sepolia.etherscan.io/tx/0xb3ec1ba7f611d7b17ea21b1e299802ba711c5b8ea8c48044776aedd3a106013c) · [Payment](https://sepolia.etherscan.io/tx/0x8143e4178bb30ba5ab8518381902de8df015c44e4c3b7c9d699b338fe79c766c) · [Settlement](https://sepolia.etherscan.io/tx/0xcd7b3f393e8ffd637845cdc6c0461733ad4ecf25b29f602db7b0f006f07fe19a) · [Axion402 logo](demo/tremendous-walkthrough/assets/axion402-mark.png)
 
 The [earlier rehearsal](demo/video/README.md) captured an exact-output Uniswap swap, a $0.50 checkout, and a second $0.50 order that refunded in full after the ENS cap changed. [Rehearsal proof manifest](demo/rehearsal-proof.json)
 
@@ -32,7 +34,7 @@ The sandbox demo uses the Sepolia escrow and `shopper.axion402.eth`. The bundled
 
 ### Tremendous sandbox rewards
 
-The [Tremendous demo](https://axion402-tremendous.ajnasnb.workers.dev/) issues a private sandbox redemption link after Sepolia escrow receives the payment and the latest ENS rules approve it. Eligible merchants get their own U.S. gift card. Other merchants use a Virtual Visa reward. The buyer can retrieve the link with a wallet signature, and the dashboard account that verified that wallet can open it in Orders.
+The [main Sepolia site](https://axion402.ajnasnb.workers.dev/) and [filmed Tremendous demo](https://axion402-tremendous.ajnasnb.workers.dev/) issue a private sandbox redemption link after Sepolia escrow receives the payment and the latest ENS rules approve it. Eligible merchants get their own U.S. gift card. Other merchants use a Virtual Visa reward. The buyer can retrieve the link with a wallet signature, and the dashboard account that verified that wallet can open it in Orders.
 
 ```sh
 npm run axion -- buy 25 --merchant amazon.com --voucher

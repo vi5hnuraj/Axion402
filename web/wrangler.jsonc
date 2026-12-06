@@ -10,6 +10,8 @@
     "CHAIN_ID": "11155111",
     "CONFIRMATIONS": "1",
     "ISSUER": "test",
+    "VOUCHER_PROVIDER": "tremendous",
+    "TREMENDOUS_BASE_URL": "https://testflight.tremendous.com/api/v2",
     "SERVICE_ENS_NAME": "axion402.eth",
     "DEMO_AGENT_NAME": "shopper.axion402.eth"
   },
