@@ -61,3 +61,23 @@ code, .mast, .footer, .tag, .source, .record { font-family: ui-monospace, monosp
 .recap { display: flex; gap: 25px; font-size: 31px; font-weight: 600; }
 .links { font-size: 31px; line-height: 1.6; color: #f3eff9; }
 .links code { color: #c3a8ff; margin-right: 30px; }
+
+.showcase { display: grid; grid-template-columns: minmax(0, .78fr) minmax(0, 1.55fr); align-items: center; gap: 48px; }
+.showcase-copy { display: flex; flex-direction: column; gap: 24px; }
+.showcase-copy h2 { font-size: 86px; max-width: 640px; }
+.showcase-copy p:not(.tag) { color: #ddd1ef; font-size: 34px; line-height: 1.28; }
+.browser-frame { background: #13101c; border: 2px solid #9b81c5; border-radius: 15px; overflow: hidden; box-shadow: 0 24px 70px #0b0814; min-width: 0; }
+.browser-frame figcaption { background: #2b2041; color: #e2d5ff; padding: 15px 24px; font: 28px ui-monospace, monospace; }
+.viewfinder { position: relative; overflow: hidden; aspect-ratio: 1.68; background: #130f1d; }
+.viewfinder img { display: block; width: 100%; height: auto; transform-origin: 50% 25%; }
+.dashboard-transition .dashboard-page { position: absolute; inset: 0; }
+.tx-card { display: grid; gap: 11px; padding: 20px 28px; border: 2px solid #766298; background: #231b33; }
+.tx-card span { font: 28px ui-monospace, monospace; color: #c3a8ff; letter-spacing: .04em; }
+.tx-card code { font-size: 28px; color: #f3eff9; white-space: nowrap; }
+.showcase-copy .change { gap: 25px; font-size: 78px; }
+.final-showcase .viewfinder { aspect-ratio: 1.90; }
+#shop .captured { max-width: 1702px; }
+#shop .viewfinder { aspect-ratio: 2; }
+.receipt-strips img + img { border-top: 2px solid #6d5d88; }
+#refund .transfer { gap: 52px; }
+#refund .transfer div { padding: 16px 25px; }

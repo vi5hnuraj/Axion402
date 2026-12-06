@@ -2,112 +2,130 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Axion402 · ENS prize demo</title>
+  <title>Axion402 · ENS prize demo with Lithic</title>
   <link rel="stylesheet" href="film.css">
   <script src="assets/gsap.min.js"></script>
 </head>
 <body>
-<main id="axion-film" data-composition-id="axion-film" data-width="1920" data-height="1080" data-duration="126">
+<main id="axion-film" data-composition-id="axion-film" data-width="1920" data-height="1080" data-duration="158">
   <div class="backdrop" aria-hidden="true"></div>
   <div class="mast" aria-hidden="true"><span>AXION<span class="accent">402</span></span><span>ETHGLOBAL / ENS</span></div>
 
   <section id="opening" class="clip slate" data-start="0" data-duration="10" data-track-index="0">
-    <h1>Two orders.<br>One rule change.</h1>
+    <h1>Two orders.<br>One ENS change.</h1>
     <div class="pair">
-      <article class="outcome allowed"><strong>$0.50</strong><span>Checkout approved</span><img src="assets/shop-approved.jpg" alt="The public demo shop approved the 50-cent sticker pack"></article>
-      <article class="outcome returned"><strong>$0.50</strong><span>Escrow refunded</span><img src="assets/refund-order.jpg" alt="The public agent dashboard records the refunded order"></article>
+      <article class="outcome allowed"><strong>$0.50</strong><span>Lithic approved</span><img src="assets/shop-approved.jpg" alt="The Lithic sandbox approved the sticker pack"></article>
+      <article class="outcome returned" data-reveal="1.3"><strong>$0.50</strong><span>Sepolia refunded</span><img src="assets/refund-order.jpg" alt="The Axion402 dashboard records the refunded order"></article>
     </div>
   </section>
 
-  <section id="product" class="clip slate" data-start="10" data-duration="11" data-track-index="0">
-    <h2 class="wordmark" data-reveal>Axion<span class="accent">402</span></h2>
-    <p class="deck" data-reveal="0.3">Agent payments with owner-set ENS rules.</p>
-    <div class="flow" data-reveal="2">
-      <span>Agent wallet</span><i aria-hidden="true">→</i><span>Sepolia escrow</span><i aria-hidden="true">→</i><span>Demo checkout</span>
+  <section id="product" class="clip slate" data-start="10" data-duration="14" data-track-index="0">
+    <div class="showcase">
+      <div class="showcase-copy" data-reveal><p class="tag">LIVE WEBSITE</p><h2>Axion<span class="accent">402</span></h2><p>Agent checkout with owner-set ENS rules.</p></div>
+      <figure class="browser-frame" data-reveal="0.25"><figcaption>axion402-lithic.ajnasnb.workers.dev</figcaption><div class="viewfinder"><img data-camera src="assets/home.jpg" alt="Axion402 landing page and navigation"></div></figure>
     </div>
-    <p class="source" data-reveal="5">Sepolia testnet / Test USDC / Simulated issuer</p>
+    <p class="source" data-reveal="2">Sepolia test USDC / Lithic sandbox cards</p>
   </section>
 
-  <section id="rules" class="clip slate" data-start="21" data-duration="14" data-track-index="0">
+  <section id="dashboard" class="clip slate" data-start="24" data-duration="16" data-track-index="0">
+    <div class="showcase">
+      <div class="showcase-copy" data-reveal><p class="tag">AGENT DASHBOARD</p><h2>See what the agent can spend.</h2><p>Wallet · 24-hour budget · approval status</p></div>
+      <figure class="browser-frame" data-reveal="0.25"><figcaption>Agents / shopper.axion402.eth</figcaption>
+        <div class="viewfinder dashboard-transition"><img class="directory-page" src="assets/directory.jpg" alt="The Axion402 agents directory"><img class="dashboard-page" data-camera src="assets/dashboard.jpg" alt="The agent wallet, budget and ENS policy on the dashboard"></div>
+      </figure>
+    </div>
+  </section>
+
+  <section id="rules" class="clip slate" data-start="40" data-duration="15" data-track-index="0">
     <p class="tag" data-reveal>OWNER POLICY IN ENS</p>
     <h2 data-reveal>shopper.axion402.eth</h2>
-    <figure class="rules-capture" data-reveal="1.2">
-      <img src="assets/ens-rules.jpg" alt="Public ENS rules table with a $2 per-card cap and the approved checkout host">
-      <div class="highlight cap" data-reveal="4" aria-hidden="true"></div>
-      <div class="highlight hosts" data-reveal="6.4" aria-hidden="true"></div>
+    <figure class="rules-capture" data-reveal="0.8">
+      <img src="assets/ens-rules.jpg" alt="Public ENS rules including status, limits, allowed hosts and approval settings">
+      <div class="highlight cap" data-reveal="3.2" aria-hidden="true"></div>
     </figure>
-    <p class="source" data-reveal="10">Service discovery / axion402.eth → API + escrow</p>
+    <p class="source" data-reveal="7">Service discovery / axion402.eth → API + escrow</p>
   </section>
 
-  <section id="fund" class="clip slate" data-start="35" data-duration="14" data-track-index="0">
-    <p class="tag" data-reveal>ORDER A / 0xb8f98c3f…</p>
-    <h2 data-reveal>The first fifty cents</h2>
+  <section id="fund" class="clip slate" data-start="55" data-duration="16" data-track-index="0">
+    <p class="tag" data-reveal>ORDER A / STICKER PACK</p>
+    <h2 data-reveal>Fund the first card.</h2>
     <div class="flow compact">
-      <span data-reveal="1.6">402 quote</span><i data-reveal="4.1" aria-hidden="true">→</i><span data-reveal="4.1">0.50 test USDC</span><i data-reveal="8.4" aria-hidden="true">→</i><span class="positive" data-reveal="8.4">Escrow settled</span>
+      <span data-reveal="1.3">402 quote</span><i data-reveal="3.5" aria-hidden="true">→</i><span data-reveal="3.5">0.50 test USDC</span><i data-reveal="6.3" aria-hidden="true">→</i><span class="positive" data-reveal="6.3">Escrow settled</span>
     </div>
-    <figure class="captured" data-reveal="9.5"><img src="assets/checkout-order.jpg" alt="Live dashboard row with the ready test card and linked settlement"></figure>
-    <p class="source" data-reveal="10">Sepolia settlement / 0x3bbc1e40…e63701</p>
+    <figure class="captured" data-reveal="7"><img src="assets/checkout-order.jpg" alt="The order is ready with a Lithic sandbox test card"></figure>
+    <div class="tx-card" data-reveal="8"><span>SEPOLIA SETTLEMENT TX</span><code>0x9bfe785174b3ef3df1f9d96c1f8122a959d340fec39800864fedc04b1ec3ce7a</code></div>
   </section>
 
-  <section id="shop" class="clip slate" data-start="49" data-duration="11" data-track-index="0">
-    <p class="tag" data-reveal>DEMO SHOP / STICKER PACK</p>
-    <h2 class="positive" data-reveal>Checkout approved</h2>
-    <figure class="captured shop-capture" data-reveal="1"><img src="assets/shop-approved.jpg" alt="Sticker pack checkout approved for the test card ending 1503"></figure>
-    <p class="receipt-label" data-reveal="5.2">Second charge on the same card</p>
-    <figure class="captured" data-reveal="5.4"><img src="assets/shop-declined.jpg" alt="Second charge declined because the test card was closed"></figure>
-    <p class="source" data-reveal="5.4">Simulated issuer / Card ending 1503</p>
+  <section id="shop" class="clip slate" data-start="71" data-duration="16" data-track-index="0">
+    <div class="showcase">
+      <div class="showcase-copy" data-reveal><p class="tag">LITHIC SANDBOX</p><h2 class="positive">Checkout approved.</h2><p>Sticker pack · $0.50 · card ending 5941</p></div>
+      <figure class="browser-frame" data-reveal="0.25"><figcaption>Demo shop / Products and checkout</figcaption><div class="viewfinder"><img data-camera src="assets/shop.jpg" alt="Actual demo shop configured for the Lithic sandbox"></div></figure>
+    </div>
+    <figure class="captured receipt-strips">
+      <img data-reveal="6" src="assets/shop-approved.jpg" alt="Lithic approved the fifty-cent sticker pack on card ending 5941">
+      <img data-reveal="8" src="assets/shop-declined.jpg" alt="Lithic declined a second charge on card ending 5941 because it exceeded the limit">
+    </figure>
   </section>
 
-  <section id="owner" class="clip slate" data-start="60" data-duration="15" data-track-index="0">
-    <p class="tag" data-reveal>ORDER B / $0.50 QUOTE OPEN</p>
-    <h2 data-reveal>The owner moves the cap</h2>
-    <p class="record" data-reveal="2.2">shopper.axion402.eth / axion.card-cap</p>
-    <div class="change"><span data-reveal="3.2">$2.00</span><i data-reveal="5.4" aria-hidden="true">→</i><strong data-reveal="6">$0.01</strong></div>
-    <div class="chain-note" data-reveal="7.6"><span>ENS WRITE CONFIRMED</span><code>0x372ef67c…5093f19</code></div>
+  <section id="owner" class="clip slate" data-start="87" data-duration="17" data-track-index="0">
+    <div class="showcase">
+      <div class="showcase-copy" data-reveal><p class="tag">ORDER B / QUOTE OPEN</p><h2>The owner lowers the cap.</h2><div class="change" data-reveal="3"><span>$2.00</span><i aria-hidden="true">→</i><strong>$0.01</strong></div></div>
+      <figure class="browser-frame" data-reveal="4"><figcaption>Live dashboard / axion.card-cap</figcaption><div class="viewfinder"><img data-camera src="assets/cap-lowered.jpg" alt="The live dashboard while the active ENS cap is one cent"></div></figure>
+    </div>
+    <div class="tx-card" data-reveal="8"><span>CONFIRMED ENS WRITE TX</span><code>0xe6d173a036b4fd121587282598d0a8e998a7694e23c7cd2bef1ddf88221d9aa0</code></div>
   </section>
 
-  <section id="recheck" class="clip slate" data-start="75" data-duration="15" data-track-index="0">
-    <p class="tag" data-reveal>ORDER B / 0xbd1c3142…</p>
+  <section id="recheck" class="clip slate" data-start="104" data-duration="17" data-track-index="0">
+    <p class="tag" data-reveal>ORDER B / ENS POLICY RECHECK</p>
     <h2 data-reveal>Paid into escrow.<br>Blocked before issuance.</h2>
-    <div class="chain-note" data-reveal="1.2"><span>SEPOLIA PAYMENT</span><code>0xdf28de3a…cc9117cb</code></div>
-    <figure class="captured" data-reveal="7.2"><img src="assets/refund-decision.jpg" alt="The real policy decision blocked the order at ENS block 12281148"></figure>
-    <p class="source" data-reveal="8.2">ENS policy recheck / Block 12281148</p>
+    <div class="tx-card" data-reveal="2"><span>SECOND SEPOLIA PAYMENT TX</span><code>0xa9c76c96c3c83744be7d773c51759cbece201b95a31a02db50421c7ada1ae2bb</code></div>
+    <figure class="captured" data-reveal="7"><img src="assets/refund-decision.jpg" alt="Axion402 recorded the cap refusal at ENS block 12281506"></figure>
+    <p class="source" data-reveal="8">ENS policy read at block 12281506</p>
   </section>
 
-  <section id="refund" class="clip slate" data-start="90" data-duration="15" data-track-index="0">
-    <p class="tag" data-reveal>ORDER B / SEPOLIA REFUND</p>
-    <h2 class="accent" data-reveal>0.50 test USDC returned</h2>
-    <figure class="captured" data-reveal="0.8"><img src="assets/refund-order.jpg" alt="The actual order is refunded and its card column is empty"></figure>
-    <div class="transfer" data-reveal="4.2">
-      <div><span>Escrow contract</span><code>0xeea9…26E14</code></div><i aria-hidden="true">→</i><div><span>Original payer</span><code>0x3063…20818</code></div>
+  <section id="refund" class="clip slate" data-start="121" data-duration="18" data-track-index="0">
+    <p class="tag" data-reveal>ORDER B / SEPOLIA ESCROW</p>
+    <h2 class="accent" data-reveal>0.50 test USDC returned.</h2>
+    <figure class="captured" data-reveal="0.8"><img src="assets/refund-order.jpg" alt="The actual refunded order has an empty card column and a link to its refund"></figure>
+    <div class="transfer">
+      <div data-reveal="3"><span>Escrow contract</span><code>0xeea9…26E14</code></div><i data-reveal="4" aria-hidden="true">→</i><div data-reveal="4.7"><span>Original payer</span><code>0x3063…20818</code></div>
     </div>
-    <p class="source" data-reveal="5">Sepolia token transfer / 0x24afb50c…7371e3e</p>
+    <div class="tx-card" data-reveal="6"><span>SEPOLIA REFUND TX</span><code>0xd60c64c3fefc037318de64e3358c4f13936e74376a2f0168412f0c10db6104a5</code></div>
   </section>
 
-  <section id="close" class="clip slate" data-start="105" data-duration="21" data-track-index="0">
-    <h2 data-reveal>Change the rule<br>while the order is open.</h2>
-    <div class="recap" data-reveal="1"><span class="positive">$0.50 checkout approved</span><span class="accent">$0.50 escrow refunded</span></div>
+  <section id="close" class="clip slate" data-start="139" data-duration="19" data-track-index="0">
+    <div class="showcase final-showcase">
+      <div class="showcase-copy" data-reveal><p class="tag">BOTH OUTCOMES</p><h2>One rule changed the outcome.</h2><p><span class="positive">$0.50 approved</span> · <span class="accent">$0.50 refunded</span></p></div>
+      <figure class="browser-frame" data-reveal="0.3"><figcaption>Live dashboard / Orders and Decisions</figcaption><div class="viewfinder dashboard-pan"><img src="assets/dashboard-full.jpg" alt="The full dashboard includes ENS rules, the approved checkout order, the refunded order and the decisions"></div></figure>
+    </div>
     <div class="links" data-reveal="7">
-      <p>axion402.ajnasnb.workers.dev/agents/shopper.axion402.eth</p>
-      <p><code>npm run demo:verify</code> <span>github.com/vi5hnuraj/Axion402</span></p>
+      <p>axion402-lithic.ajnasnb.workers.dev/agents/shopper.axion402.eth</p>
+      <p><code>npm run demo:verify -- --lithic</code> <span>github.com/vi5hnuraj/Axion402</span></p>
     </div>
   </section>
 
   <div class="rail" aria-hidden="true"><div></div></div>
-  <div class="footer" aria-hidden="true"><span>SEPOLIA / RECORDED DEMO</span><span>ETHGLOBAL AGENTIC MARKETS</span></div>
+  <div class="footer" aria-hidden="true"><span>SEPOLIA / LITHIC SANDBOX</span><span>ETHGLOBAL AGENTIC MARKETS</span></div>
 </main>
 <script>
   const timeline = gsap.timeline({ paused: true });
   for (const element of document.querySelectorAll('[data-reveal]')) {
     const start = Number(element.closest('.clip').dataset.start);
     const offset = Number(element.dataset.reveal || 0);
-    timeline.fromTo(element,
-      { opacity: 0, y: 22 },
-      { opacity: 1, y: 0, duration: 0.44, ease: 'power2.out' },
-      start + offset,
-    );
+    const browser = element.classList.contains('browser-frame');
+    timeline.fromTo(element, { opacity: 0, x: browser ? 54 : 0, y: browser ? 0 : 23 }, {
+      opacity: 1, x: 0, y: 0, duration: browser ? 0.82 : 0.48, ease: 'power3.out',
+    }, start + offset);
   }
-  timeline.fromTo('.rail > div', { scaleX: 0 }, { scaleX: 1, duration: 126, ease: 'none' }, 0);
+  for (const image of document.querySelectorAll('[data-camera]')) {
+    const start = Number(image.closest('.clip').dataset.start);
+    timeline.fromTo(image, { scale: 1 }, { scale: 1.12, duration: 7, ease: 'power1.inOut' }, start + 2);
+  }
+  timeline.fromTo('.dashboard-transition .dashboard-page', { opacity: 0, xPercent: 6 },
+    { opacity: 1, xPercent: 0, duration: 0.85, ease: 'power2.inOut' }, 28);
+  timeline.fromTo('.dashboard-pan img', { yPercent: -21 },
+    { yPercent: -52, duration: 6, ease: 'power2.inOut' }, 141);
+  timeline.fromTo('.rail > div', { scaleX: 0 }, { scaleX: 1, duration: 158, ease: 'none' }, 0);
   window.__timelines = window.__timelines || {};
   window.__timelines['axion-film'] = timeline;
 </script>

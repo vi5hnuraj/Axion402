@@ -4,9 +4,23 @@ An AI agent funds a test-card purchase with crypto. The owner sets spending rule
 
 ## ENS prize demo
 
+The **Lithic sandbox demo** runs on a dedicated Cloudflare Worker with its own D1 database. It uses the Sepolia escrow and `shopper.axion402.eth`. Lithic approved the $0.50 sticker-pack authorization and declined a second $0.50 charge after the card reached its spend limit. The second order was blocked before card issuance after the owner lowered the ENS cap. Sepolia returned all 0.50 test USDC, and the owner restored the $2.00 cap. The card authorization stays in the Lithic sandbox.
+
+[Live Lithic dashboard](https://axion402-lithic.ajnasnb.workers.dev/agents/shopper.axion402.eth) · [Lithic checkout receipts](https://axion402-lithic.ajnasnb.workers.dev/demo-store) · [Supporting evidence PDF](demo/axion402-ens-support.pdf) · [Recording script](demo/voiceover.txt) · [Editable picture cut](demo/video/README.md)
+
+| Step | Public Sepolia evidence |
+|---|---|
+| Order A funded and settled | [Payment](https://sepolia.etherscan.io/tx/0xd8f9c7265940d981d2a6f3fe49a35805dbd061b9dc5a29912306b1f350fbbfea) · [Settlement](https://sepolia.etherscan.io/tx/0x9bfe785174b3ef3df1f9d96c1f8122a959d340fec39800864fedc04b1ec3ce7a) |
+| Owner lowered the cap before Order B paid | [ENS write](https://sepolia.etherscan.io/tx/0xe6d173a036b4fd121587282598d0a8e998a7694e23c7cd2bef1ddf88221d9aa0) · [Payment](https://sepolia.etherscan.io/tx/0xa9c76c96c3c83744be7d773c51759cbece201b95a31a02db50421c7ada1ae2bb) |
+| Order B was refunded in full | [ENS decision block](https://sepolia.etherscan.io/block/12281506) · [Refund transfer](https://sepolia.etherscan.io/tx/0xd60c64c3fefc037318de64e3358c4f13936e74376a2f0168412f0c10db6104a5) · [Cap restored](https://sepolia.etherscan.io/tx/0x4a7a29dfea9faa2f0de7db612592301131eb9f05b381f565cb943e40b9f3f57b) |
+
+Run `npm install` and `npm run demo:verify -- --lithic` to verify the fixed transactions without keys or test funds. The [proof manifest](demo/lithic-proof.json) includes the full order and transaction IDs.
+
+### Built-in issuer reference run
+
 Two $0.50 orders used the same Sepolia agent and shop. The first checkout was approved. After the second quote, the owner lowered `axion.card-cap` from $2.00 to $0.01. The agent paid the existing quote, Axion402 re-read ENS, and escrow returned all 0.50 test USDC before Axion402 issued a card.
 
-[Live agent dashboard](https://axion402.ajnasnb.workers.dev/agents/shopper.axion402.eth) · [Demo shop and receipts](https://axion402.ajnasnb.workers.dev/demo-store) · [Video script and shot list](demo/voiceover.txt) · [Editable picture cut](demo/video/README.md)
+[Live agent dashboard](https://axion402.ajnasnb.workers.dev/agents/shopper.axion402.eth) · [Demo shop and receipts](https://axion402.ajnasnb.workers.dev/demo-store)
 
 | Step | Public Sepolia evidence |
 |---|---|
@@ -141,6 +155,20 @@ npm run deploy:vinext -w web
 ```
 
 The cap-change check makes a $0.50 purchase, obtains a second $0.50 quote, writes a $0.01 cap in ENS, pays the existing quote, and waits for the refund. It restores the original cap afterward. Use a dedicated Sepolia demo agent with enough gas and test USDC for both payments. The cap write needs the ENS owner’s key locally. Keep it separate from the Worker and agent keys.
+
+### Lithic sandbox Worker
+
+The `lithic` environment selects the separate `axion402-lithic-sepolia` D1 database. Set `LITHIC_API_KEY`, `SEPOLIA_RPC_URL`, `ESCROW_ADDRESS`, and `OPERATOR_PRIVATE_KEY` as secrets for `axion402-lithic`. Use a Lithic **sandbox** key. Keep the primary service’s ENS discovery records pointed at its original Worker. The test command targets the Lithic Worker using `AXION_API_URL`, and the agent’s ENS merchant list must allow that host.
+
+```powershell
+$env:CLOUDFLARE_ENV = 'lithic'
+npm run build:vinext -w web
+npm run deploy:vinext -w web -- --name axion402-lithic
+Remove-Item Env:CLOUDFLARE_ENV
+$env:AXION_API_URL = 'https://axion402-lithic.ajnasnb.workers.dev'
+npm run e2e -- --expect-issuer lithic-sandbox --lower-cap
+Remove-Item Env:AXION_API_URL
+```
 
 ### Use it from Claude Code
 
