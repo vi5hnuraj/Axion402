@@ -1,0 +1,27 @@
+/* Extra layout for the final cut. Shared type, colour and receipt styles come from base.css and walk.css. */
+#problem h1 { font-size: 132px; }
+.problem-grid { margin-top: 48px; }
+.problem-grid article { gap: 26px; min-height: 0; }
+.problem-grid b { font-size: 50px; line-height: 1.04; }
+
+.product-split h2 { font-size: 92px; }
+#what .steps > li { font-size: 33px; }
+#what .window img { height: 553px; transform-origin: 50% 0%; }
+
+h2.tight { font-size: 84px; margin-bottom: 26px; }
+.zoom-window .window-inner { height: 520px; background: #f4f0fb; }
+.zoom-window img { height: auto; object-fit: initial; transform-origin: 100% 0%; }
+
+#uniswap .cap-flow article b { font-size: 112px; }
+#uniswap .aside { margin-top: 22px; }
+
+.rails-track { margin-top: 18px; }
+.rails-grid { margin-top: 44px; }
+.rails-grid article { gap: 16px; min-height: 0; padding: 34px 40px; }
+.rails-grid b { font-size: 64px; }
+.rails-grid p { color: var(--muted); font-size: 30px; line-height: 1.2; }
+
+.honest { margin-top: 30px; font-size: 32px; }
+#end .url { margin-top: 20px; }
+#end .finish-copy { margin-top: 0; }
+#end .finish-copy h2 { font-size: 118px; }

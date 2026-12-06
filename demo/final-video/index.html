@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Axion402 · final demo picture cut</title>
+  <link rel="stylesheet" href="base.css">
+  <link rel="stylesheet" href="walk.css">
+  <link rel="stylesheet" href="final.css">
+  <script src="assets/gsap.min.js"></script>
+</head>
+<body>
+<main id="film" data-composition-id="axion-final" data-width="1920" data-height="1080" data-duration="200">
+  <div class="field" aria-hidden="true"></div>
+  <div class="edge" aria-hidden="true"></div>
+  <header class="mast"><span>AXION<span class="accent">402</span></span><span>ETHGLOBAL / AGENTIC MARKETS</span></header>
+  <footer class="footer"><span>SEPOLIA TESTNET</span><span>SANDBOX CARDS AND REWARDS</span></footer>
+
+  <section id="problem" class="scene clip" data-start="0" data-duration="25" data-track-index="0">
+    <p class="kicker" data-in="0.2">AGENT COMMERCE</p>
+    <h1 data-in="0.4">Agents can shop.<span class="line accent">They can’t pay.</span></h1>
+    <div class="privacy-grid problem-grid">
+      <article data-in="9.5"><span>PROBLEM 1 · TRUST</span><b>You can’t hand an agent your card or your main wallet.</b></article>
+      <article data-in="16.5"><span>PROBLEM 2 · RAILS</span><b>Stores take cards and vouchers. Not USDC.</b></article>
+    </div>
+  </section>
+
+  <section id="what" class="scene clip" data-start="25" data-duration="20" data-track-index="0">
+    <div class="split product-split">
+      <div class="split-copy">
+        <p class="kicker" data-in="0.15">AXION402</p>
+        <h2 data-in="0.3">Crypto in.<span class="line accent">Card or voucher out.</span></h2>
+        <ol class="steps">
+          <li data-in="3.0"><b>1</b><span>The agent pays in crypto</span></li>
+          <li data-in="6.0"><b>2</b><span>The store gets a card or a voucher</span></li>
+          <li data-in="9.0"><b>3</b><span>The owner sets hard spending rules</span></li>
+        </ol>
+        <p class="aside" data-in="13.5">The goal: anywhere a card or gift card works. Starting with online checkout.</p>
+      </div>
+      <figure class="window" data-in="0.4"><figcaption>AXION402 · LIVE SITE</figcaption><div class="window-inner"><img id="what-home" src="assets/live-home.jpg" alt="The deployed Axion402 homepage"></div></figure>
+    </div>
+  </section>
+
+  <section id="ens-setup" class="scene clip" data-start="45" data-duration="13" data-track-index="0">
+    <p class="kicker" data-in="0.15">ENS · IDENTITY AND RULES</p>
+    <h2 class="tight" data-in="0.3">Every agent gets an <em>ENS name.</em></h2>
+    <figure class="window zoom-window" data-in="0.6"><figcaption>OWNER DASHBOARD · NEW AGENT</figcaption><div class="window-inner"><img id="ens-form" src="assets/setup-form.jpg" alt="The new agent form with the ENS name shopper.axion402.eth, a two-dollar limit per card and a ten-dollar daily limit"></div></figure>
+  </section>
+
+  <section id="stack" class="scene clip" data-start="58" data-duration="12" data-track-index="0">
+    <p class="kicker" data-in="0.2">ENS · SHOPPER.AXION402.ETH · LIVE RULES</p>
+    <h2 data-in="0.3">The rules live on-chain.</h2>
+    <figure class="evidence policy" data-in="1.2">
+      <figcaption>PUBLIC AGENT POLICY</figcaption>
+      <div><img src="assets/agent-policy.jpg" alt="Public ENS policy, including the restored two-dollar cap and allowed merchant host"></div>
+    </figure>
+    <div class="stack-rail">
+      <article data-in="2.4"><b>Name</b><span>Points to the agent’s wallet</span></article>
+      <article data-in="4.4"><b>Caps</b><span>Most per order and per day</span></article>
+      <article data-in="6.4"><b>Merchants</b><span>Which shops are allowed</span></article>
+      <article data-in="8.4"><b>No API keys</b><span>The wallet signs each request</span></article>
+    </div>
+  </section>
+
+  <section id="uniswap" class="scene clip" data-start="70" data-duration="15" data-track-index="0">
+    <p class="kicker" data-in="0.15">UNISWAP · EXACT-OUTPUT SWAP ON SEPOLIA</p>
+    <h2 data-in="0.35">Buy only what’s missing.</h2>
+    <div class="cap-flow">
+      <article data-in="1.4"><span>AGENT WALLET</span><b>0.00</b><p>USDC, with Sepolia ETH</p></article>
+      <div class="cap-arrow" data-in="4.6" aria-hidden="true">→</div>
+      <article class="new-cap" data-in="5.0"><span>AFTER THE SWAP</span><b>0.50</b><p>USDC, exactly the quote</p></article>
+    </div>
+    <div class="tx" data-in="8.0"><b>Uniswap swap</b><code>0x7125114cdc0b86bdce9f0de9b7457bac19c2e9170b7f5dd4eb43d6857afe50df</code></div>
+    <p class="aside" data-in="10.5">From the $0.50 rehearsal run. The orders that follow were paid from USDC already in the wallet.</p>
+  </section>
+
+  <section id="rails" class="scene clip" data-start="85" data-duration="25" data-track-index="0">
+    <p class="kicker" data-in="0.15">ESCROW · TWO RAILS</p>
+    <h2 class="tight" data-in="0.3">One escrow. Rules checked twice.</h2>
+    <div class="walk-track rails-track" data-in="1.4">
+      <div class="track-line"><i class="track-fill"></i><i class="token"></i></div>
+      <div class="track-labels"><span>Agent wallet</span><span>Sepolia escrow</span><span>ENS re-check</span><span>Axion picks the rail</span></div>
+    </div>
+    <div class="privacy-grid rails-grid">
+      <article data-in="11.0"><span>THE SHOP TAKES CARDS</span><b>Virtual card</b><p>Capped at the exact order amount.</p></article>
+      <article data-in="16.0"><span>GIFT CARD OR PREPAID VISA</span><b class="accent">Redemption link</b><p>The merchant’s own gift card, like Amazon, or a prepaid Visa reward.</p></article>
+    </div>
+  </section>
+
+  <section id="pay-a" class="scene clip" data-start="110" data-duration="18" data-track-index="0">
+    <div class="proof-head"><div><p class="kicker" data-in="0.12">ORDER A · SEPOLIA</p><h2 data-in="0.28">The first reward.</h2></div><div class="proof-cap" data-in="0.6"><strong>$1.00</strong><span>WITHIN THE $2.00 CAP</span></div></div>
+    <figure class="evidence full-receipt" data-in="1.0"><figcaption>PUBLIC RECEIPT · VIRTUAL VISA</figcaption><div class="receipt-image"><img src="assets/order-a.jpg" alt="First one-dollar Tremendous reward ready in the public app"></div></figure>
+    <div class="tx" data-in="6.5"><b>Payment</b><code data-proof="paid.0.payment"></code></div>
+    <div class="tx settle" data-in="11.2"><b>Settlement</b><code data-proof="paid.0.settlement"></code></div>
+    <p class="aside" data-in="15">The agent pays in USDC. Tremendous issues the sandbox reward.</p>
+  </section>
+
+  <section id="pay-b" class="scene clip" data-start="128" data-duration="17" data-track-index="0">
+    <div class="proof-head"><div><p class="kicker" data-in="0.12">ORDER B · SEPOLIA</p><h2 data-in="0.28">Same rules. New order.</h2></div><div class="proof-cap" data-in="0.65"><strong>$1.25</strong><span>SAME AGENT AND CAP</span></div></div>
+    <figure class="evidence full-receipt" data-in="1.0"><figcaption>PUBLIC RECEIPT · SECOND PREPAID VISA</figcaption><div class="receipt-image"><img src="assets/order-b.jpg" alt="Second Tremendous Visa reward for one dollar and twenty-five cents marked ready"></div></figure>
+    <div class="tx" data-in="5.0"><b>Payment</b><code data-proof="paid.1.payment"></code></div>
+    <div class="tx settle" data-in="9.7"><b>Settlement</b><code data-proof="paid.1.settlement"></code></div>
+    <p class="aside" data-in="12.4">Each order has its own payment, settlement and reward. A retry never issues a second one.</p>
+  </section>
+
+  <section id="cap" class="scene clip" data-start="145" data-duration="14" data-track-index="0">
+    <p class="kicker" data-in="0.15">ORDER C · EXISTING QUOTE</p>
+    <h2 data-in="0.35">The owner changes the cap.</h2>
+    <div class="cap-flow">
+      <article data-in="1.1"><span>QUOTED</span><b>$1.00</b><p>Under a $2.00 ENS cap</p></article>
+      <div class="cap-arrow" data-in="5.7" aria-hidden="true">→</div>
+      <article class="new-cap" data-in="6.2"><span>NEW ENS CAP</span><b>$0.01</b><p>Confirmed before payment</p></article>
+    </div>
+    <div class="tx" data-in="8.8"><b>ENS write</b><code data-proof="refund.capChange"></code></div>
+    <p class="aside" data-in="11.4">The signed quote still allows payment into escrow.</p>
+  </section>
+
+  <section id="refund" class="scene clip" data-start="159" data-duration="21" data-track-index="0">
+    <div class="proof-head"><div><p class="kicker" data-in="0.12">ORDER C · TREMENDOUS PATH</p><h2 data-in="0.3">The whole dollar returns.</h2></div><div class="proof-cap" data-in="0.7"><strong>$1.00</strong><span>FULL USDC REFUND</span></div></div>
+    <div class="walk-track refund-flow" data-in="1.1">
+      <div class="track-line"><i class="track-fill"></i><i class="token"></i></div>
+      <div class="track-labels"><span>Original wallet</span><span>Escrow</span><span>Issuance blocked</span></div>
+    </div>
+    <figure class="evidence full-receipt refund-proof" data-in="5.4"><figcaption>PUBLIC RECEIPT · NO REWARD ISSUED</figcaption><div class="receipt-image"><img src="assets/order-c.jpg" alt="The one-dollar Tremendous-path quote marked refunded after the cap change"></div></figure>
+    <div class="tx" data-in="8.6"><b>Payment</b><code data-proof="refund.payment"></code></div>
+    <div class="tx settle" data-in="11.5"><b>Refund</b><code data-proof="refund.refund"></code></div>
+    <p class="aside" data-in="15.4">Wallet balance restored. ENS cap returned to $2.00.</p>
+  </section>
+
+  <section id="end" class="scene clip" data-start="180" data-duration="20" data-track-index="0">
+    <div class="finish-copy"><p class="kicker" data-in="0.15">AXION402</p><h2 data-in="0.32">You set the rules.<em class="line">Your agent spends.</em></h2></div>
+    <div class="finish-results">
+      <div data-in="2.4"><strong>$1.00</strong><span>Settled</span></div><div data-in="4.1"><strong>$1.25</strong><span>Settled</span></div><div data-in="5.9"><strong>$1.00</strong><span>Refunded</span></div>
+    </div>
+    <p class="aside honest" data-in="7.6">Sandbox cards and rewards. Nothing here spends real money yet.</p>
+    <p class="url" data-in="9.4">axion402-tremendous.ajnasnb.workers.dev · github.com/vi5hnuraj/Axion402</p>
+  </section>
+</main>
+<script src="proof.js"></script>
+<script>
+  const timeline = gsap.timeline({ paused: true });
+  for (const element of document.querySelectorAll('[data-proof]')) {
+    element.textContent = element.dataset.proof.split('.').reduce((value, key) => value[key], window.demoProof);
+  }
+  const startOf = (id) => Number(document.getElementById(id).dataset.start);
+  for (const scene of document.querySelectorAll('.scene')) {
+    const start = Number(scene.dataset.start);
+    for (const element of scene.querySelectorAll('[data-in]')) {
+      const panel = element.matches('figure, article');
+      timeline.fromTo(element, { opacity: 0, x: panel ? 32 : 0, y: panel ? 0 : 18 },
+        { opacity: 1, x: 0, y: 0, duration: panel ? 0.8 : 0.55, ease: panel ? 'expo.out' : 'power3.out' }, start + Number(element.dataset.in));
+    }
+  }
+  timeline.fromTo('.field', { x: -28, y: -13 }, { x: 22, y: 16, duration: 200, ease: 'none' }, 0);
+  timeline.fromTo('#what-home', { scale: 1 }, { scale: 1.06, duration: 12, ease: 'sine.inOut' }, startOf('what') + 2);
+  // New agent form: start on the whole dashboard, push in on the drawer, then drift down the form.
+  timeline.fromTo('#ens-form', { scale: 1, y: 0 }, { scale: 1.5, duration: 1.4, ease: 'power2.inOut' }, startOf('ens-setup') + 1.6);
+  timeline.to('#ens-form', { y: -330, duration: 7, ease: 'sine.inOut' }, startOf('ens-setup') + 4);
+  timeline.fromTo('.policy img', { scale: 1 }, { scale: 1.045, duration: 6.2, ease: 'sine.inOut' }, startOf('stack') + 3);
+  timeline.fromTo('#rails .track-fill', { scaleX: 0 }, { scaleX: 1, duration: 7.5, ease: 'none' }, startOf('rails') + 2.2);
+  timeline.fromTo('#rails .token', { x: 0 }, { x: 1598, duration: 7.5, ease: 'none' }, startOf('rails') + 2.2);
+  timeline.fromTo('#pay-a .receipt-image img', { scale: 1 }, { scale: 1.028, duration: 6, ease: 'sine.inOut' }, startOf('pay-a') + 4);
+  timeline.fromTo('#pay-b .receipt-image img', { scale: 1 }, { scale: 1.028, duration: 6, ease: 'sine.inOut' }, startOf('pay-b') + 4);
+  timeline.fromTo('#refund .track-fill', { scaleX: 0.5 }, { scaleX: 0, duration: 2.4, ease: 'power2.inOut' }, startOf('refund') + 2.4);
+  timeline.fromTo('#refund .token', { x: 799 }, { x: 0, duration: 2.4, ease: 'power2.inOut' }, startOf('refund') + 2.4);
+  window.__timelines = window.__timelines || {};
+  window.__timelines['axion-final'] = timeline;
+</script>
+</body>
+</html>

@@ -1,0 +1,39 @@
+/* Extra layout for the product walkthrough cut. Shared type and colour come from film.css. */
+.hook { display: grid; grid-template-columns: 1fr 1.15fr; gap: 28px; align-items: stretch; }
+.hook article { border: 2px solid #685a7c; background: #211a2d; padding: 34px; display: flex; flex-direction: column; gap: 18px; overflow: hidden; }
+.hook .label { font: 26px ui-monospace, monospace; color: #c3a8ff; letter-spacing: .1em; }
+.hook .balance { display: flex; justify-content: space-between; align-items: baseline; font-size: 44px; font-weight: 600; padding: 18px 0; border-bottom: 2px solid #3d3350; }
+.hook .balance:last-child { border-bottom: 0; }
+.hook .balance em { font-style: normal; font-family: ui-monospace, monospace; }
+.hook .zero { color: #f0a9a9; }
+.hook img { display: block; width: 100%; height: auto; border: 1px solid #574960; }
+#hook h1 { font-size: 104px; }
+
+.stage h2 { font-size: 72px; }
+.stage .browser-frame { width: 100%; }
+.stage .viewfinder { aspect-ratio: 2.14; }
+.stage .viewfinder img { transform-origin: 100% 0%; }
+
+.terminal { border: 2px solid #9b81c5; border-radius: 15px; overflow: hidden; background: #0e0b16; box-shadow: 0 24px 70px #0b0814; }
+.terminal header { background: #2b2041; color: #e2d5ff; padding: 15px 24px; font: 28px ui-monospace, monospace; }
+.terminal pre { margin: 0; padding: 30px 34px; font: 30px/1.55 ui-monospace, monospace; color: #e9e2f5; white-space: pre-wrap; word-break: break-all; }
+.terminal pre span { display: block; }
+.terminal .prompt { color: #c3a8ff; }
+.terminal .ok { color: #aee6bf; }
+.terminal .dim { color: #a79cba; }
+
+.rails { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; }
+.rail-top { border: 2px solid #766298; border-radius: 14px; background: #2a2040; padding: 24px 30px; font-size: 34px; font-weight: 600; display: flex; gap: 22px; align-items: center; }
+.rail-top i { font-style: normal; color: #c3a8ff; }
+.lane { border: 2px solid #6d5d88; border-radius: 15px; background: #211a2d; padding: 32px 34px; display: flex; flex-direction: column; gap: 14px; }
+.lane span { font: 25px ui-monospace, monospace; color: #c3a8ff; letter-spacing: .06em; }
+.lane strong { font-size: 54px; letter-spacing: -.045em; line-height: 1.02; }
+.lane p { font-size: 30px; line-height: 1.25; color: #ddd1ef; }
+.lane code { font-size: 26px; color: #aee6bf; }
+#close .links p { white-space: nowrap; }
+.honest { font-size: 30px; color: #d1c8df; }
+#hook { gap: 24px; }
+#hook h1 { font-size: 88px; }
+.hook article { padding: 28px 32px; gap: 12px; }
+.hook .balance { font-size: 40px; padding: 14px 0; }
+.hook img { width: auto; max-width: 100%; max-height: 430px; align-self: flex-start; }

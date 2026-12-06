@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Axion402 · product walkthrough</title>
+  <link rel="stylesheet" href="film.css">
+  <link rel="stylesheet" href="walkthrough.css">
+  <script src="assets/gsap.min.js"></script>
+</head>
+<body>
+<main id="axion-walkthrough" data-composition-id="axion-walkthrough" data-width="1920" data-height="1080" data-duration="178">
+  <div class="backdrop" aria-hidden="true"></div>
+  <div class="mast" aria-hidden="true"><span>AXION<span class="accent">402</span></span><span>ETHGLOBAL / AGENTIC MARKETS</span></div>
+
+  <section id="hook" class="clip slate" data-start="0" data-duration="12" data-track-index="0">
+    <h1 data-reveal>Agents hold crypto.<br><span class="accent">Shops take cards.</span></h1>
+    <div class="hook">
+      <article data-reveal="1.2"><p class="label">AGENT WALLET / SEPOLIA</p>
+        <div class="balance"><span>Sepolia ETH</span><em class="positive">funded</em></div>
+        <div class="balance"><span>USDC</span><em class="zero">0.00</em></div>
+        <div class="balance"><span>Card</span><em class="zero">none</em></div>
+      </article>
+      <article data-reveal="3.4"><p class="label">SHOP CHECKOUT</p><img src="assets/hook-cardform.jpg" alt="The demo shop checkout form asks for a card number, expiry and CVV"></article>
+    </div>
+  </section>
+
+  <section id="what" class="clip slate" data-start="12" data-duration="15" data-track-index="0">
+    <div class="showcase">
+      <div class="showcase-copy" data-reveal><p class="tag">AXION402</p><h2>Crypto in.<br>A capped test card out.</h2><p>The owner sets the spending rules in ENS and can change them at any time.</p></div>
+      <figure class="browser-frame" data-reveal="0.25"><figcaption>Axion402 / Home</figcaption><div class="viewfinder"><img data-camera src="assets/home.jpg" alt="The Axion402 homepage"></div></figure>
+    </div>
+  </section>
+
+  <section id="setup-form" class="clip slate stage" data-start="27" data-duration="9" data-track-index="0">
+    <p class="tag" data-reveal>OWNER / NEW AGENT</p>
+    <h2 data-reveal>Name the agent. Set its limits.</h2>
+    <figure class="browser-frame" data-reveal="0.25"><figcaption>Dashboard / Agents / New agent</figcaption><div class="viewfinder"><img data-zoom="1.45" data-pan="-170" src="assets/setup-form.jpg" alt="The new agent form with an ENS name, a two-dollar card limit and a ten-dollar daily limit"></div></figure>
+  </section>
+
+  <section id="setup-code" class="clip slate stage" data-start="36" data-duration="8" data-track-index="0">
+    <p class="tag" data-reveal>ONE-TIME SETUP CODE</p>
+    <h2 data-reveal>One line for the agent. <span class="accent">It works once.</span></h2>
+    <figure class="browser-frame" data-reveal="0.25"><figcaption>Dashboard / Agents / Set up Shopper</figcaption><div class="viewfinder"><img data-zoom="1.45" data-pan="-40" src="assets/setup-code.jpg" alt="The setup one-liner with a single-use code and the live setup progress list"></div></figure>
+  </section>
+
+  <section id="setup-run" class="clip slate" data-start="44" data-duration="5" data-track-index="0">
+    <p class="tag" data-reveal>AGENT / TERMINAL</p>
+    <div class="terminal" data-reveal="0.2"><header>agent · axion onboard</header>
+      <pre><span class="prompt" data-reveal="0.4">$ npm run axion -- onboard --claim ax_•••••••• --url http://localhost:3220</span><span class="dim" data-reveal="1.3">· agent wallet 0x887c5bF3093776f26145d778533cf637a4bDF0C1</span><span class="ok" data-reveal="2.0">Linked to shopper.axion402.eth.</span><span data-reveal="2.0">Agent wallet: 0x887c5bF3093776f26145d778533cf637a4bDF0C1</span><span class="dim" data-reveal="2.8">The dashboard now shows this wallet.</span></pre>
+    </div>
+  </section>
+
+  <section id="setup-linked" class="clip slate stage" data-start="49" data-duration="6" data-track-index="0">
+    <p class="tag" data-reveal>LIVE SETUP PROGRESS</p>
+    <h2 data-reveal>No API keys. <span class="positive">The wallet signs.</span></h2>
+    <figure class="browser-frame" data-reveal="0.25"><figcaption>Dashboard / Agents / Set up Shopper</figcaption><div class="viewfinder"><img data-zoom="1.45" data-pan="-30" src="assets/setup-linked.jpg" alt="Handshake complete and agent wallet created, with the ENS rules and deposit steps still open"></div></figure>
+  </section>
+
+  <section id="uniswap" class="clip slate" data-start="55" data-duration="12" data-track-index="0">
+    <p class="tag" data-reveal>FUNDING TEST / UNISWAP ON SEPOLIA</p>
+    <h2 data-reveal>Buy only what’s<br><span class="accent">missing.</span></h2>
+    <div class="flow compact funding-flow">
+      <span data-reveal="1.2">0.00 USDC in wallet</span><i data-reveal="3" aria-hidden="true">→</i><span class="accent" data-reveal="3">Swap with Sepolia ETH</span><i data-reveal="5.4" aria-hidden="true">→</i><span class="positive" data-reveal="5.4">0.50 USDC ready</span>
+    </div>
+    <div class="tx-card" data-reveal="3.6"><span>UNISWAP EXACT-OUTPUT SWAP TX</span><code>0x7125114cdc0b86bdce9f0de9b7457bac19c2e9170b7f5dd4eb43d6857afe50df</code></div>
+  </section>
+
+  <section id="fund" class="clip slate" data-start="67" data-duration="8" data-track-index="0">
+    <p class="tag" data-reveal>ORDER A / STICKER PACK</p>
+    <h2 data-reveal>Fund the first card.</h2>
+    <div class="flow compact">
+      <span data-reveal="0.6">402 quote</span><i data-reveal="1.6" aria-hidden="true">→</i><span data-reveal="1.6">0.50 test USDC</span><i data-reveal="2.6" aria-hidden="true">→</i><span class="positive" data-reveal="2.6">Escrow settled</span>
+    </div>
+    <figure class="captured" data-reveal="3.3"><img src="assets/checkout-order.jpg" alt="The order is ready with a Lithic sandbox test card"></figure>
+    <div class="tx-card" data-reveal="3.3"><span>SEPOLIA SETTLEMENT TX</span><code>0x5968cb09749d1779f62636bf397badc53fd08a5fbe0dcf4d0e61f01d3bec30d9</code></div>
+  </section>
+
+  <section id="shop" class="clip slate" data-start="75" data-duration="10" data-track-index="0">
+    <div class="showcase">
+      <div class="showcase-copy" data-reveal><p class="tag">LITHIC SANDBOX</p><h2 class="positive">Checkout approved.</h2><p>Sticker pack · $0.50 · card ending 9918</p></div>
+      <figure class="browser-frame" data-reveal="0.25"><figcaption>Demo shop / Products and checkout</figcaption><div class="viewfinder"><img data-camera src="assets/shop.jpg" alt="Actual demo shop configured for the Lithic sandbox"></div></figure>
+    </div>
+    <figure class="captured receipt-strips">
+      <img data-reveal="1.4" src="assets/shop-approved.jpg" alt="Lithic approved the fifty-cent sticker pack on card ending 9918">
+      <img data-reveal="4.0" src="assets/shop-declined.jpg" alt="Lithic declined a second charge on card ending 9918 because it exceeded the limit">
+    </figure>
+  </section>
+
+  <section id="rails" class="clip slate" data-start="85" data-duration="15" data-track-index="0">
+    <p class="tag" data-reveal>TWO WAYS TO PAY A MERCHANT</p>
+    <h2 data-reveal>Same escrow. Same ENS rules.</h2>
+    <div class="rail-top" data-reveal="1.2"><span>Agent pays USDC into escrow</span><i aria-hidden="true">→</i><span>ENS rules checked again</span><i aria-hidden="true">→</i><span class="accent">Axion picks the rail</span></div>
+    <div class="rails">
+      <article class="lane" data-reveal="3.5"><span>THE SHOP TAKES CARDS</span><strong>Test card</strong><p>Capped at the order amount. Issued in the Lithic sandbox.</p><code>product: "card"</code></article>
+      <article class="lane" data-reveal="6.5"><span>THE MERCHANT SELLS GIFT CARDS</span><strong class="accent">Sandbox reward</strong><p>The merchant’s own gift card, bought through the Tremendous sandbox.</p><code>product: "voucher"</code></article>
+    </div>
+  </section>
+
+  <section id="owner" class="clip slate" data-start="100" data-duration="12" data-track-index="0">
+    <div class="showcase">
+      <div class="showcase-copy" data-reveal><p class="tag">ORDER B / QUOTE OPEN</p><h2>The owner lowers the cap.</h2><div class="change" data-reveal="3"><span>$2.00</span><i aria-hidden="true">→</i><strong>$0.01</strong></div></div>
+      <figure class="browser-frame" data-reveal="4"><figcaption>Recorded cap change / axion.card-cap</figcaption><div class="viewfinder"><img data-camera src="assets/cap-lowered.jpg" alt="The live dashboard while the active ENS cap is one cent"></div></figure>
+    </div>
+    <div class="tx-card" data-reveal="6.5"><span>CONFIRMED ENS WRITE TX</span><code>0xde1c6a140c0a2c29e57cf618b4f3ee76def0ca7dc9335ff9198d33345d8d704d</code></div>
+  </section>
+
+  <section id="recheck" class="clip slate" data-start="112" data-duration="11" data-track-index="0">
+    <p class="tag" data-reveal>ORDER B / ENS POLICY RECHECK</p>
+    <h2 data-reveal>Paid into escrow.<br>Blocked before issuance.</h2>
+    <div class="tx-card" data-reveal="2"><span>SECOND SEPOLIA PAYMENT TX</span><code>0x5a57f4b35f25b718fc7725a4dda54baf7b68c438d2d5d6d1b466732a2a58aa21</code></div>
+    <figure class="captured" data-reveal="5"><img src="assets/refund-decision.jpg" alt="Axion402 recorded the cap refusal at ENS block 12281729"></figure>
+    <p class="source" data-reveal="6">ENS policy read at block 12281729</p>
+  </section>
+
+  <section id="refund" class="clip slate" data-start="123" data-duration="12" data-track-index="0">
+    <p class="tag" data-reveal>ORDER B / SEPOLIA ESCROW</p>
+    <h2 class="accent" data-reveal>0.50 test USDC returned.</h2>
+    <figure class="captured" data-reveal="0.8"><img src="assets/refund-order.jpg" alt="The actual refunded order has an empty card column and a link to its refund"></figure>
+    <div class="transfer">
+      <div data-reveal="3"><span>Escrow contract</span><code>0xeea9…26E14</code></div><i data-reveal="4" aria-hidden="true">→</i><div data-reveal="4.7"><span>Original payer</span><code>0x5750…A3E0</code></div>
+    </div>
+    <div class="tx-card" data-reveal="6"><span>SEPOLIA REFUND TX</span><code>0x0fa1726d17c2e6ed5e1b7a0bf68c016c505ebb9ef90a2728b849307093420593</code></div>
+  </section>
+
+  <section id="audit" class="clip slate" data-start="135" data-duration="25" data-track-index="0">
+    <div class="showcase final-showcase">
+      <div class="showcase-copy" data-reveal><p class="tag">WHAT THE OWNER SEES</p><h2>Every order. Every rule.</h2><p><span class="positive">$0.50 approved</span> · <span class="accent">$0.50 refunded</span></p></div>
+      <figure class="browser-frame" data-reveal="0.3"><figcaption>Orders / Audit / Approvals / Overview</figcaption>
+        <div class="viewfinder dashboard-stack">
+          <img src="assets/account-orders.jpg" alt="The signed-in dashboard shows both orders">
+          <img class="decisions-page" src="assets/account-decisions.jpg" alt="The signed-in audit log includes the cap refusal">
+          <img class="approvals-page" src="assets/account-approvals.jpg" alt="The account approvals queue">
+          <img class="overview-page" src="assets/account-overview.jpg" alt="The account overview with spend, agents and recent orders">
+        </div>
+      </figure>
+    </div>
+  </section>
+
+  <section id="close" class="clip slate" data-start="160" data-duration="18" data-track-index="0">
+    <p class="tag" data-reveal>SEPOLIA TESTNET / SANDBOX ONLY</p>
+    <h2 data-reveal>Crypto in. A card out.<br><span class="accent">The owner stays in control.</span></h2>
+    <div class="recap">
+      <span class="positive" data-reveal="1.5">0.50 USDC checkout</span>
+      <span class="accent" data-reveal="3.0">0.50 USDC refund</span>
+      <span data-reveal="4.5">Rules live in ENS</span>
+    </div>
+    <p class="honest" data-reveal="5.5">Test cards and sandbox rewards. Nothing here spends real money.</p>
+    <div class="links" data-reveal="6.5">
+      <p>axion402.ajnasnb.workers.dev</p>
+      <p><code>npm run demo:verify -- --rehearsal</code> <span>github.com/vi5hnuraj/Axion402</span></p>
+    </div>
+  </section>
+
+  <div class="rail" aria-hidden="true"><div></div></div>
+  <div class="footer" aria-hidden="true"><span>SEPOLIA / SANDBOX CARDS</span><span>ETHGLOBAL AGENTIC MARKETS</span></div>
+</main>
+<script>
+  const timeline = gsap.timeline({ paused: true });
+  const startOf = (element) => Number(element.closest('.clip').dataset.start);
+  for (const element of document.querySelectorAll('[data-reveal]')) {
+    const offset = Number(element.dataset.reveal || 0);
+    const browser = element.classList.contains('browser-frame');
+    timeline.fromTo(element, { opacity: 0, x: browser ? 54 : 0, y: browser ? 0 : 23 }, {
+      opacity: 1, x: 0, y: 0, duration: browser ? 0.82 : 0.48, ease: 'power3.out',
+    }, startOf(element) + offset);
+  }
+  for (const image of document.querySelectorAll('[data-camera]')) {
+    timeline.fromTo(image, { scale: 1 }, { scale: 1.12, duration: 7, ease: 'power1.inOut' }, startOf(image) + 2);
+  }
+  // Drawer captures: start on the whole page, push in on the drawer at the right, then drift down.
+  for (const image of document.querySelectorAll('[data-zoom]')) {
+    const start = startOf(image);
+    const length = Number(image.closest('.clip').dataset.duration);
+    timeline.fromTo(image, { scale: 1, y: 0 }, { scale: Number(image.dataset.zoom), duration: 1.3, ease: 'power2.inOut' }, start + 1.1);
+    timeline.to(image, { y: Number(image.dataset.pan), duration: length - 3.2, ease: 'power1.inOut' }, start + 2.6);
+  }
+  for (const [page, at] of [['.decisions-page', 141], ['.approvals-page', 147], ['.overview-page', 153]]) {
+    timeline.fromTo(page, { opacity: 0, xPercent: 6 }, { opacity: 1, xPercent: 0, duration: 0.72, ease: 'power2.inOut' }, at);
+  }
+  timeline.fromTo('.rail > div', { scaleX: 0 }, { scaleX: 1, duration: 178, ease: 'none' }, 0);
+  window.__timelines = window.__timelines || {};
+  window.__timelines['axion-walkthrough'] = timeline;
+</script>
+</body>
+</html>
