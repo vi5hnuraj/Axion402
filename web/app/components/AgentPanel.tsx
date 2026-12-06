@@ -275,7 +275,7 @@ export default function AgentPanel({ name, service, chainId }: AgentPanelProps) 
                     {o.merchant && <div className="text-xs muted">at {o.merchant}</div>}
                   </td>
                   <td>
-                    <OrderStatusPill phase={o.phase === 'paid' && o.tx.refund ? 'refund_pending' : o.phase} />
+                    <OrderStatusPill phase={o.phase === 'paid' && o.tx.refund ? 'refund_pending' : o.phase} product={o.product} />
                   </td>
                   <td className="whitespace-nowrap">
                     {o.card ? (

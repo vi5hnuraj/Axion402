@@ -55,9 +55,17 @@ export default async function MerchantsPage() {
 
   return (
     <>
-      <PageHeader title="Merchants" sub="What your agents can pay with, and the shops they have paid. Every card is a sandbox test card." />
+      <PageHeader title="Merchants" sub="Test cards, sandbox rewards, and the merchants named on your agents’ orders." />
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {ctx.vouchers.name === 'tremendous-sandbox' && (
+          <Tile mark="TR" name="Gift cards and prepaid Visa" meta="USD · Tremendous sandbox" badge={<Badge tone="green">Enabled</Badge>}>
+            <p className="mt-4 text-[13px] leading-relaxed text-[#6a6483]">
+              Once the payment passes the ENS recheck, the agent receives a private redemption link. Eligible merchants get their own gift card. Other merchants use the prepaid Visa reward.
+            </p>
+            <Link href="/dashboard/orders" className="d-btn-ghost mt-4 w-full">View rewards in Orders</Link>
+          </Tile>
+        )}
         <Tile
           mark="VT"
           name="Visa test card"
@@ -108,9 +116,9 @@ export default async function MerchantsPage() {
         </div>
       </div>
 
-      <Card className="mt-4" title="Shops your agents paid" pad={false}>
+      <Card className="mt-4" title="Merchants on agent orders" pad={false}>
         {shopRows.length === 0 ? (
-          <EmptyState title="No shops yet">When an agent buys a card for a shop, the shop shows up here with what was spent there.</EmptyState>
+          <EmptyState title="No merchants yet">When an agent orders a card or reward for a merchant, the order appears here.</EmptyState>
         ) : (
           <div className="overflow-x-auto">
             <table className="d-table min-w-[640px]">
@@ -118,7 +126,7 @@ export default async function MerchantsPage() {
                 <tr>
                   <th>Shop</th>
                   <th className="num">Orders</th>
-                  <th className="num">Cards delivered</th>
+                  <th className="num">Orders delivered</th>
                   <th className="num">Spent</th>
                   <th className="num">Last order</th>
                 </tr>

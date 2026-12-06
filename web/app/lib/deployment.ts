@@ -8,6 +8,7 @@ export interface Deployment {
   escrow: string | null;
   usdc: string | null;
   issuer: string | null;
+  voucherProvider: string | null;
   testMode: boolean;
   swap: boolean;
   /** An agent to feature on the landing page, from DEMO_AGENT_NAME. */
@@ -25,6 +26,7 @@ export async function getDeployment(): Promise<Deployment> {
       escrow: ctx.chain?.escrow ?? null,
       usdc: ctx.chain?.usdc ?? ctx.cfg.USDC_ADDRESS,
       issuer: ctx.issuer.name,
+      voucherProvider: ctx.vouchers.name,
       testMode: ctx.issuer.testMode,
       swap: Boolean(ctx.uniswap),
       demoAgent,
@@ -38,6 +40,7 @@ export async function getDeployment(): Promise<Deployment> {
       escrow: null,
       usdc: null,
       issuer: null,
+      voucherProvider: null,
       testMode: true,
       swap: false,
       demoAgent,

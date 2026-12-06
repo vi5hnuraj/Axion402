@@ -21,7 +21,7 @@ export default async function SiteHeader() {
         </nav>
         <div className="ml-auto flex items-center gap-3 md:ml-0">
           <span className="rounded-full border border-amber-700/60 bg-amber-950/40 px-3 py-1 text-xs text-amber-200">
-            <span className="hidden lg:inline">Sepolia testnet · test cards only</span>
+            <span className="hidden lg:inline">Sepolia testnet · sandbox only</span>
             <span className="lg:hidden">Testnet</span>
           </span>
           {user ? (

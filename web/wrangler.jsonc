@@ -19,6 +19,24 @@
     "database_id": "aba42a2c-33d6-4a2b-a7d4-aa8707adb34c"
   }],
   "env": {
+    "tremendous": {
+      "name": "axion402-tremendous",
+      "triggers": { "crons": ["0 3 * * *"] },
+      "vars": {
+        "CHAIN_ID": "11155111",
+        "CONFIRMATIONS": "1",
+        "ISSUER": "test",
+        "VOUCHER_PROVIDER": "tremendous",
+        "TREMENDOUS_BASE_URL": "https://testflight.tremendous.com/api/v2",
+        "SERVICE_ENS_NAME": "axion402.eth",
+        "DEMO_AGENT_NAME": "shopper.axion402.eth"
+      },
+      "d1_databases": [{
+        "binding": "AXION_DB",
+        "database_name": "axion402-tremendous-sepolia",
+        "database_id": "7b80ddd9-8eb7-466c-94f4-c02c8135edbf"
+      }]
+    },
     "lithic": {
       "name": "axion402-lithic",
       "triggers": { "crons": ["0 3 * * *"] },

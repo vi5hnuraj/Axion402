@@ -22,6 +22,23 @@ The **Lithic sandbox demo** runs on a dedicated Cloudflare Worker with its own D
 
 Run `npm install` and `npm run demo:verify -- --lithic` to verify the fixed transactions without keys or test funds. The [proof manifest](demo/lithic-proof.json) includes the full order and transaction IDs.
 
+### Tremendous sandbox rewards
+
+The [Tremendous demo](https://axion402-tremendous.ajnasnb.workers.dev/) issues a private sandbox redemption link after Sepolia escrow receives the payment and the latest ENS rules approve it. Eligible merchants get their own U.S. gift card. Other merchants use a Virtual Visa reward. The buyer can retrieve the link with a wallet signature, and the dashboard account that verified that wallet can open it in Orders.
+
+```sh
+npm run axion -- buy 25 --merchant amazon.com --voucher
+npm run axion -- buy 12 --merchant example.com --voucher
+```
+
+These amounts require a funded test agent and ENS caps that allow them. The reward opens on Tremendous. The existing `axion checkout` command is for direct test-card checkout and uses the card-order rail.
+
+The deployed demo issued a $1 prepaid Visa reward under the existing $2 ENS cap. [Public order status](https://axion402-tremendous.ajnasnb.workers.dev/agents/shopper.axion402.eth) · [Sepolia payment](https://sepolia.etherscan.io/tx/0xf83bf98efdb934ddcb22a6d9faeea6035e9002bdce23cdc7985fe635a03f0a53) · [Sepolia settlement](https://sepolia.etherscan.io/tx/0xb0c8b537b9aa8f548d0125257a4a399b78100eeabaa075572841e4e860756408)
+
+For local sandbox checks, set `VOUCHER_PROVIDER=tremendous`, `TREMENDOUS_API_KEY` to a `TEST_` key, and `TREMENDOUS_RECIPIENT_EMAIL` in the ignored `.env.local`. The sandbox URL is `https://testflight.tremendous.com/api/v2`, and reward orders use `LINK` delivery. The email is recipient metadata. Verify both products and idempotent retries with `npm run gate:tremendous -- --merchant amazon --amount 2500 --expect-product OKMHM2X2OHYV` and `npm run gate:tremendous -- --merchant example.com --amount 1200 --expect-product Q24BD9EZ332JT`. These checks omit the private links from their output.
+
+Run `npm run e2e:local -- --tremendous` to exercise both reward types with the sandbox API and the local escrow contract. To build the Cloudflare profile, set `CLOUDFLARE_ENV=tremendous` for `npm run build:vinext -w web`. Clear `CLOUDFLARE_ENV` before running `npm run deploy:vinext -w web`, since the generated Worker config already selects the Tremendous profile. The Worker keeps the Tremendous key and recipient metadata in secrets.
+
 ### Built-in issuer reference run
 
 Two $0.50 orders used the same Sepolia agent and shop. The first checkout was approved. After the second quote, the owner lowered `axion.card-cap` from $2.00 to $0.01. The agent paid the existing quote, Axion402 re-read ENS, and escrow returned all 0.50 test USDC before Axion402 issued a card.
@@ -101,7 +118,7 @@ Voucher configuration:
 | Variable | Meaning |
 |---|---|
 | `VOUCHER_PROVIDER` | `mock` (default, simulated rewards, no key) or `tremendous` |
-| `TREMENDOUS_API_KEY` | sandbox key; without it the server falls back to the mock provider |
+| `TREMENDOUS_API_KEY` | a `TEST_` key, required when `VOUCHER_PROVIDER=tremendous` |
 | `TREMENDOUS_BASE_URL` | defaults to `https://testflight.tremendous.com/api/v2` |
 | `TREMENDOUS_FUNDING_SOURCE_ID` | defaults to `BALANCE` |
 | `TREMENDOUS_RECIPIENT_NAME` / `TREMENDOUS_RECIPIENT_EMAIL` | reward recipient, defaults `Axion402 Agent` / `agent@axion402.local` |

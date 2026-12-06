@@ -12,10 +12,11 @@ export function GET(req: Request) {
   const url = new URL(req.url);
   const origin = fixed || originFrom(req.headers.get('x-forwarded-host') ?? url.host, req.headers.get('x-forwarded-proto') ?? url.protocol.replace(':', ''));
   const host = new URL(origin).host;
+  const tremendous = process.env.VOUCHER_PROVIDER === 'tremendous';
 
   const body = `# Axion402 agent skill
 
-You are an AI agent with a spending wallet. You buy virtual **test** cards with USDC on Sepolia, and only within the limits your owner keeps in ENS. The server checks those limits on every order, so asking for more than they allow is refused, not negotiated.
+You are an AI agent with a spending wallet. You buy **sandbox** rewards or test cards with USDC on Sepolia, within the limits your owner keeps in ENS. The server checks those limits on every order.
 
 ## 1. Set up (once)
 
@@ -45,26 +46,26 @@ npm run axion -- balance
 
 Shows your ETH and USDC, your caps and what is left today.
 
-## 3. Buy a card
+## 3. ${tremendous ? 'Request a Tremendous sandbox reward' : 'Buy a test card'}
 
 \`\`\`bash
-npm run axion -- buy <usd> --merchant <shop host> [--sku <sku>]
+${tremendous ? 'npm run axion -- buy <usd> --merchant <shop host> --voucher' : 'npm run axion -- buy <usd> --merchant <shop host> [--sku <sku>]'}
 \`\`\`
 
-- Amounts run from $0.50 to $500, and never above your ENS caps.
+- ${tremendous ? 'Reward denominations depend on the product. Try $25 for Amazon.com or $12 for a prepaid Visa. Both must fit your ENS caps.' : 'Amounts run from $0.50 to $500, and never above your ENS caps.'}
 - Name the shop's host with \`--merchant\`. If your owner keeps a shop allowlist in ENS, other shops are refused.
 - Orders above your approval limit wait until your owner's approver signs in the dashboard. Check again with \`status\`.
 - Paying the escrow, confirming and issuing the card can take a minute or two. If a step stops part-way, run \`npm run axion -- resume\`.
 
-Try it on the demo shop: \`npm run axion -- buy 0.50 --merchant ${host} --sku sticker-pack\`
+${tremendous ? 'A reward includes a private redemption link. Open it in the signed-in Orders dashboard or use the wallet-authenticated result. Keep the link out of logs and shared messages.' : `Try it on the demo shop: \`npm run axion -- buy 0.50 --merchant ${host} --sku sticker-pack\``}
 
-## 4. Pay a shop without seeing the card
+## 4. Checkout for test-card orders
 
 \`\`\`bash
 npm run axion -- checkout <order id> <checkout url> <sku>
 \`\`\`
 
-The SDK sends the card straight to the shop host named on the order. Prefer this over reading the card yourself.
+The SDK sends a test card straight to the shop host named on the card order. Tremendous rewards use their own redemption page.
 
 ## Other commands
 
@@ -81,7 +82,7 @@ The SDK sends the card straight to the shop host named on the order. Prefer this
 claude mcp add axion402 -- npx tsx <path to Axion402>/sdk/src/cli.ts mcp
 \`\`\`
 
-Tools: \`axion_budget\`, \`axion_buy_card\`, \`axion_checkout\`, \`axion_order_status\`, \`axion_card_details\`.
+Tools: \`axion_budget\`, \`purchase_for_merchant\` (rewards), \`axion_buy_card\`, \`axion_checkout\`, \`axion_order_status\`, \`axion_card_details\`.
 
 ## When something is refused
 

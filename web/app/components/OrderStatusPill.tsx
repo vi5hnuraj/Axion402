@@ -1,5 +1,8 @@
+import type { OrderView } from '@axion402/core';
+
 export interface OrderStatusPillProps {
   phase: string;
+  product: OrderView['product'];
 }
 
 const phaseLabels: Record<string, string> = {
@@ -26,11 +29,17 @@ const phaseDot: Record<string, string> = {
   expired: 'bg-zinc-500',
 };
 
-export default function OrderStatusPill({ phase }: OrderStatusPillProps) {
+const rewardPhaseLabels: Record<string, string> = {
+  paid: 'Paid, issuing reward',
+  ready: 'Reward ready',
+};
+
+export default function OrderStatusPill({ phase, product }: OrderStatusPillProps) {
+  const rewardLabel = product === 'voucher' ? rewardPhaseLabels[phase] : undefined;
   return (
     <span className="inline-flex items-center whitespace-nowrap rounded-full border border-zinc-700 px-2.5 py-0.5 text-xs font-medium">
       <span className={`mr-1.5 h-2 w-2 rounded-full ${phaseDot[phase] ?? 'bg-zinc-500'}`} />
-      {phaseLabels[phase] ?? phase}
+      {rewardLabel ?? phaseLabels[phase] ?? phase}
     </span>
   );
 }

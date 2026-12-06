@@ -6,19 +6,15 @@ import { getCurrentUser } from '@/app/lib/session';
 
 export const dynamic = 'force-dynamic';
 
-const BUILT_WITH = ['ENS', 'Uniswap API', 'USDC', 'Ethereum Sepolia', 'Lithic sandbox', 'MCP'];
+const BUILT_WITH = ['ENS', 'Uniswap API', 'USDC', 'Ethereum Sepolia', 'MCP'];
 
 const STEPS = [
   ['Ask', 'The agent signs a request with its wallet. No API keys: the server checks the signature against the address in the agent’s ENS name.'],
   ['Check', 'The server reads the agent’s ENS records, and its parent’s, at one block. It refuses, waits for the owner’s approver, or answers 402 Payment Required with a quote valid for five minutes.'],
   ['Pay', 'The agent swaps ETH for USDC if it needs to, then pays the quote into the escrow contract.'],
-  ['Issue', 'Once payment is confirmed, the server rechecks the active ENS caps and pauses. It refunds a blocked order, or issues a test card capped at the quoted amount and settles the escrow.'],
-  ['Spend', 'The agent sends the test card to the demo shop and reads the approval or decline in its receipt.'],
 ] as const;
 
-const TERMINAL: TerminalLine[] = [
-  { kind: 'cmd', text: 'npm run axion -- link shopper.alice.eth' },
-  { kind: 'cmd', text: 'npm run axion -- buy 12 --merchant localhost:3100 --sku field-notebook' },
+const ORDER_PROGRESS: TerminalLine[] = [
   { kind: 'out', text: '· order 0x06171270… awaiting_payment' },
   { kind: 'out', text: '· approving the escrow to take USDC (once)' },
   { kind: 'out', text: '· paying 12.00 USDC into escrow' },
@@ -29,6 +25,20 @@ const TERMINAL: TerminalLine[] = [
 export default async function Home() {
   const [d, user] = await Promise.all([getDeployment(), getCurrentUser()]);
   const explorer = explorerFor(d.chainId);
+  const tremendous = d.voucherProvider === 'tremendous-sandbox';
+  const fulfillment = tremendous ? 'Tremendous sandbox' : issuerLabel(d.issuer).replace(/^the /, '');
+  const steps = [
+    ...STEPS,
+    ['Issue', `After payment, the server rechecks the current ENS rules. It settles escrow after ${tremendous ? 'the reward is issued' : 'the test card is issued'}, or refunds a blocked order.`],
+    tremendous
+      ? ['Redeem', 'The buyer or verified dashboard owner opens the private reward link.']
+      : ['Spend', 'The agent sends the test card to the demo shop and reads the approval or decline in its receipt.'],
+  ];
+  const terminal: TerminalLine[] = [
+    { kind: 'cmd', text: tremendous ? 'npm run axion -- buy 12 --merchant example.com --voucher' : 'npm run axion -- link shopper.alice.eth' },
+    ...(tremendous ? [] : [{ kind: 'cmd' as const, text: 'npm run axion -- buy 12 --merchant localhost:3100 --sku field-notebook' }]),
+    ...ORDER_PROGRESS,
+  ];
 
   const faq: FaqItem[] = [
     {
@@ -58,7 +68,9 @@ export default async function Home() {
     },
     {
       q: 'Can an agent buy gift cards?',
-      a: 'Both rails are live. Every order settles crypto into the Axion402 escrow first, then is fulfilled one of two ways: a single-use Virtual Visa card capped at the order amount (TestIssuer, or the Lithic sandbox), or an instant Web2 reward from Tremendous — the merchant’s own brand gift card (Amazon, Uber, Apple, Stripe) when one supports the amount, otherwise an exact-amount Virtual Prepaid Visa card. Voucher orders return a reward id and a redemption link or code. Both rails are sandbox/test rewards in this build.',
+      a: tremendous
+        ? 'Yes. After escrow receives the payment and the ENS recheck passes, Tremendous issues a merchant gift card when its catalog supports the amount, or a prepaid Visa reward. The buyer and verified dashboard owner can open the private redemption link.'
+        : 'Yes. This deployment simulates gift cards and prepaid rewards. Voucher orders follow the same escrow and ENS checks as test-card orders.',
     },
     {
       q: 'What is the account on this site for?',
@@ -92,8 +104,8 @@ export default async function Home() {
               Fund your agent’s checkout <em>with crypto.</em>
             </h1>
             <p className="mt-6 max-w-2xl text-base leading-relaxed text-[#3f3860] sm:text-lg">
-              Axion402 uses the agent’s crypto to fund a virtual test card for a card-only checkout. The owner sets the rules in ENS,
-              and escrow returns the payment if those rules block issuance.
+              {tremendous ? 'Axion402 uses the agent’s crypto to fund a gift card or prepaid Visa reward.' : 'Axion402 uses the agent’s crypto to fund a virtual test card for a card-only checkout.'}{' '}
+              The owner sets the rules in ENS, and escrow returns the payment if those rules block issuance.
             </p>
             <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
               {user ? (
@@ -103,13 +115,13 @@ export default async function Home() {
               )}
             </div>
             <p className="mt-6 max-w-xl text-xs leading-relaxed text-[#7a4a0d]">
-              Test cards only. Cards come from {issuerLabel(d.issuer)} and cannot be spent at real merchants.
+              {tremendous ? 'Rewards come from the Tremendous sandbox. They have no real-world value.' : `Test cards only. Cards come from ${issuerLabel(d.issuer)} and cannot be spent at real merchants.`}
             </p>
           </div>
           <div className="mt-16 w-full">
             <p className="text-[0.7rem] uppercase tracking-[0.18em] text-[#6a6290]">Built with</p>
             <ul className="mt-4 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-lg font-semibold tracking-tight text-[#1b1535]/45 sm:gap-x-12 sm:text-xl">
-              {BUILT_WITH.map((name) => (
+              {[...BUILT_WITH, fulfillment].map((name) => (
                 <li key={name}>{name}</li>
               ))}
             </ul>
@@ -128,8 +140,12 @@ export default async function Home() {
             <dd className="mt-1 text-sm muted">Caps and allowed shops are checked before issuance.</dd>
           </div>
           <div className="border-t border-[var(--line)] px-5 py-4 sm:border-l sm:border-t-0 sm:px-6">
-            <dt className="text-sm font-semibold">Checkout proof</dt>
-            <dd className="mt-1 text-sm muted"><Link href="/demo-store" className="link">See the demo shop and receipts</Link></dd>
+            <dt className="text-sm font-semibold">{tremendous ? 'Reward proof' : 'Checkout proof'}</dt>
+            <dd className="mt-1 text-sm muted">
+              {tremendous && d.demoAgent
+                ? <Link href={`/agents/${encodeURIComponent(d.demoAgent)}`} className="link">See the demo agent’s order status</Link>
+                : <Link href="/demo-store" className="link">See the demo shop and receipts</Link>}
+            </dd>
           </div>
         </dl>
       </section>
@@ -143,9 +159,9 @@ export default async function Home() {
               A real checkout for an agent, <em>with a real budget.</em>
             </h2>
             <p className="mt-6 max-w-lg leading-relaxed muted">
-              An agent that holds crypto cannot use a website that only takes cards, and handing it your own card is a risk. Axion402
-              sells it a test card capped at one exact amount, after checking limits the owner wrote in ENS. If issuance fails, the money
-              goes back.
+              {tremendous
+                ? 'An agent can turn test USDC into a merchant gift card or a prepaid Visa reward. The owner sets the budget in ENS, and escrow settles only after the reward is issued.'
+                : 'An agent that holds crypto cannot use a website that only takes cards. Axion402 gives it a test card capped at the order amount, after checking the owner’s ENS rules. If issuance fails, the money goes back.'}
             </p>
           </div>
           <div className="min-w-0">
@@ -153,7 +169,7 @@ export default async function Home() {
               <div className="mx-auto max-w-md rounded-2xl bg-white p-4 text-[#170f2c] shadow-2xl shadow-[#3b2278]/25">
                 <div className="flex items-center justify-between gap-3 rounded-xl border border-[#e6e0f2] px-3 py-2.5 text-sm">
                   <span>
-                    Buy the $12 field notebook
+                    {tremendous ? 'Request a $12 prepaid Visa reward' : 'Buy the $12 field notebook'}
                     <span className="caret ml-0.5" style={{ background: '#170f2c' }} />
                   </span>
                   <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#170f2c] text-white" aria-hidden>↑</span>
@@ -167,7 +183,7 @@ export default async function Home() {
                     ['Rules', 'card cap $20 · daily cap $50', true],
                     ['Quote', '12.00 USDC · valid 5 min', true],
                     ['Escrow', 'waiting for the payment', false],
-                    ['Card', 'test card, exact amount', false],
+                    tremendous ? ['Reward', 'Tremendous link, exact amount', false] : ['Card', 'test card, exact amount', false],
                   ].map(([name, note, done]) => (
                     <li key={String(name)} className="flex items-center justify-between gap-3 py-2">
                       <span>
@@ -196,10 +212,10 @@ export default async function Home() {
             Per-card cap, daily cap, approve-above and a pause switch. Written by the owner, read live on every order.
           </GradientCard>
           <GradientCard tone="indigo" label="The money" big="Escrow">
-            The contract takes the quoted USDC from the named agent, once. It releases funds after the card is issued. Unsettled payments can be reclaimed after 30 minutes.
+            The contract takes the quoted USDC from the named agent, once. It releases funds after issuance. Unsettled payments can be reclaimed after 30 minutes.
           </GradientCard>
-          <GradientCard tone="fuchsia" label="The checkout" big="Direct">
-            The SDK sends the test card straight to the named shop and returns its receipt. A separate tool can reveal the details on purpose.
+          <GradientCard tone="fuchsia" label={tremendous ? 'Redemption' : 'The checkout'} big={tremendous ? 'Private' : 'Direct'}>
+            {tremendous ? 'The buyer and verified dashboard owner can open the reward link. Public order receipts show status and settlement.' : 'The SDK sends the test card straight to the named shop and returns its receipt.'}
           </GradientCard>
           <GradientCard tone="night" label="The wallet" big="ETH">
             Short of USDC? The SDK swaps exactly enough ETH through the Uniswap API, then pays.
@@ -214,7 +230,7 @@ export default async function Home() {
           One order, <em>five steps.</em>
         </h2>
         <ol className="mt-12 grid gap-px overflow-hidden rounded-3xl border border-[var(--line)] bg-[var(--line)] sm:grid-cols-2 lg:grid-cols-5">
-          {STEPS.map(([title, body], i) => (
+          {steps.map(([title, body], i) => (
             <li key={title} className="bg-[var(--bg)] p-6">
               <span className="font-mono text-sm text-violet-600">{String(i + 1).padStart(2, '0')}</span>
               <h3 className="mt-6 text-xl font-medium">{title}</h3>
@@ -228,7 +244,7 @@ export default async function Home() {
       <Section>
         <div className="grid items-center gap-12 lg:grid-cols-[1.05fr_1fr]">
           <div className="min-w-0">
-            <Terminal title="agent@laptop: ~ — zsh" lines={TERMINAL} />
+            <Terminal title="agent@laptop: ~ — zsh" lines={terminal} />
           </div>
           <div className="min-w-0">
             <Eyebrow>The agent experience</Eyebrow>
@@ -236,13 +252,11 @@ export default async function Home() {
               Works where your agent <em>already lives.</em>
             </h2>
             <p className="mt-6 max-w-lg leading-relaxed muted">
-              The SDK ships an MCP server, so Claude Code can call five tools: check the budget, buy a card, check out, read an order and
-              show a card on purpose. There is also a plain command line. Progress is saved locally, so a crash resumes without paying
-              twice.
+              Use the CLI or MCP to check the budget, buy a card or reward, and track the order. Progress is saved locally so a stopped purchase can resume without paying twice.
             </p>
             <pre className="panel mt-6 overflow-x-auto p-4 text-sm"><code>claude mcp add axion402 -- npx tsx ./sdk/src/cli.ts mcp</code></pre>
             <p className="mt-3 text-xs leading-relaxed muted">
-              <code>axion_budget</code> · <code>axion_buy_card</code> · <code>axion_checkout</code> · <code>axion_order_status</code> ·{' '}
+              <code>axion_budget</code> · <code>purchase_for_merchant</code> · <code>axion_buy_card</code> · <code>axion_checkout</code> · <code>axion_order_status</code> ·{' '}
               <code>axion_card_details</code>
             </p>
           </div>
@@ -279,9 +293,9 @@ export default async function Home() {
             </dd>
             <dt className="muted">Payment token</dt>
             <dd className="font-mono">{d.usdc ? shortHex(d.usdc) : '—'} <span className="font-sans muted">(USDC)</span></dd>
-            <dt className="muted">Card issuer</dt>
+            <dt className="muted">{tremendous ? 'Reward provider' : 'Card issuer'}</dt>
             <dd>
-              {issuerLabel(d.issuer).replace(/^the /, '')} {d.testMode && <span className="muted">(test cards)</span>}
+              {fulfillment} {d.testMode && <span className="muted">({tremendous ? 'test rewards' : 'test cards'})</span>}
             </dd>
             <dt className="muted">ETH → USDC swaps</dt>
             <dd>{d.swap ? 'on, through the Uniswap API' : 'off on this server'}</dd>
