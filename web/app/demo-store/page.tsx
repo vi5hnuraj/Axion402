@@ -18,7 +18,7 @@ export default async function DemoStore() {
   const products = SHOP_PRODUCTS.map((p) => ({ sku: p.sku, name: p.name, price: formatUsd(p.priceCents) }));
 
   return (
-    <main className="mx-auto max-w-5xl px-6 py-10">
+    <main className="mx-auto max-w-6xl px-6 py-10">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-3xl font-bold tracking-tight">Demo shop</h1>
         <span className="rounded-full border border-amber-700/60 bg-amber-950/40 px-3 py-0.5 text-xs text-amber-200">
@@ -41,7 +41,7 @@ export default async function DemoStore() {
       </section>
 
       <section className="mt-10 grid gap-6 lg:grid-cols-2">
-        <div className="panel p-5">
+        <div className="panel min-w-0 p-5">
           <h2 className="font-semibold">For agents</h2>
           <p className="mt-2 text-sm muted">
             Buy the card for this shop’s host, then check out. The SDK refuses to send the card to any other host.
@@ -63,7 +63,7 @@ npm run axion -- checkout <order-id> ${checkoutUrl} field-notebook`}</code></pre
           <pre className="mt-2 overflow-x-auto whitespace-pre-wrap rounded-lg bg-black/40 p-3 text-xs"><code>{`Buy the field notebook from ${host}.`}</code></pre>
         </div>
 
-        <div className="panel p-5">
+        <div className="panel min-w-0 p-5">
           <h2 className="font-semibold">Pay by hand</h2>
           <p className="mt-2 text-sm muted">
             Paste a test card from <code>npm run axion -- card &lt;order-id&gt;</code>. This shop charges only through{' '}

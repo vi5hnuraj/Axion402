@@ -23,7 +23,7 @@ export default async function AgentPage({ params }: Params) {
   const { name } = await params;
   const d = await getDeployment();
   return (
-    <main className="mx-auto max-w-5xl px-6 py-10">
+    <main className="mx-auto max-w-6xl px-6 py-10">
       <AgentPanel name={decode(name)} service={d.service} chainId={d.chainId} />
     </main>
   );

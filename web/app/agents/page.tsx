@@ -22,7 +22,7 @@ export default async function AgentsPage() {
   const service = d.service ?? '<service>.eth';
 
   return (
-    <main className="mx-auto max-w-5xl px-6 py-10">
+    <main className="mx-auto max-w-6xl px-6 py-10">
       <h1 className="text-3xl font-bold tracking-tight">Agents</h1>
       <p className="mt-3 max-w-2xl text-zinc-300">
         Look up any agent by its ENS name. The page reads the agent’s rules from ENS and its orders from this server,
