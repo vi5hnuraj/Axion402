@@ -7,6 +7,8 @@ import type { PurchaseRecord, PurchaseStore } from './store';
 export interface PurchaseInput {
   /** Required for a new purchase; taken from the saved record when resuming. */
   amountUsd?: string;
+  /** `voucher` buys a gift card or virtual prepaid Visa instead of a card. Default `card`. */
+  product?: 'card' | 'voucher';
   /** Host of the shop the card is for. Checkout later sends the card only there. */
   merchant?: string;
   sku?: string;
@@ -45,6 +47,7 @@ export async function purchase(input: PurchaseInput, d: PurchaseDeps): Promise<{
     rec = {
       key: crypto.randomUUID(),
       amount_usd: input.amountUsd,
+      product: input.product ?? 'card',
       merchant: input.merchant ?? null,
       sku: input.sku ?? null,
       note: input.note ?? null,
@@ -63,7 +66,7 @@ export async function purchase(input: PurchaseInput, d: PurchaseDeps): Promise<{
   const { order: created } = await d.client.createOrder(
     {
       amount_usd: record.amount_usd,
-      product: 'card',
+      product: record.product ?? 'card',
       ...(record.merchant ? { merchant: record.merchant } : {}),
       ...(record.sku ? { sku: record.sku } : {}),
       ...(record.note ? { note: record.note } : {}),

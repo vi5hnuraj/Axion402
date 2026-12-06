@@ -68,6 +68,40 @@ export async function startMcp(opts: { home?: string } = {}): Promise<void> {
   );
 
   server.registerTool(
+    'purchase_for_merchant',
+    {
+      title: 'Pay a merchant with the best Web2 rail',
+      description:
+        'Buys the payment instrument for one merchant at an exact amount, paid in USDC from the agent wallet into the Axion402 escrow. ' +
+        'If the merchant has its own gift card (Amazon, Uber, Apple, Stripe, …) the order is fulfilled with that brand gift card; ' +
+        'any other website gets an exact-amount Virtual Prepaid Visa card. Returns the claim link and code (or the masked card). ' +
+        "The owner's ENS limits are checked before and after payment; if the supplier fails the escrow refunds the agent. Takes up to a few minutes.",
+      inputSchema: {
+        merchant: z.string().min(1).describe('Merchant or site to pay, e.g. "amazon" or "www.apple.com"'),
+        amountUsd: z.number().positive().optional().describe('Exact amount in US dollars, e.g. 25'),
+        amount_usd: z.string().regex(/^\d+(\.\d{1,2})?$/).optional().describe('Exact amount as a string, e.g. "25.00"'),
+        note: z.string().max(280).optional(),
+        resume_key: z.string().optional().describe('Continue a purchase that stopped part-way'),
+      },
+    },
+    async (a) => {
+      const amount = a.amount_usd ?? (a.amountUsd === undefined ? null : a.amountUsd.toFixed(2));
+      if (!amount) return failure(new Error('Pass amountUsd (a number) or amount_usd (a decimal string)'));
+      try {
+        const ag = await getAgent();
+        const { order, record } = await buy(
+          ag,
+          { amountUsd: amount, product: 'voucher', merchant: a.merchant, note: a.note, resumeKey: a.resume_key },
+          log,
+        );
+        return text(summarize(order, record.key));
+      } catch (e) {
+        return failure(e);
+      }
+    },
+  );
+
+  server.registerTool(
     'axion_checkout',
     {
       title: 'Pay a shop with the card',

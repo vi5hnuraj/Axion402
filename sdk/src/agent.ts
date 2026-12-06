@@ -63,6 +63,19 @@ export function summarize(order: OrderView, resumeKey?: string, swapTx?: Hex | n
     amount_usd: order.amount_usd,
     merchant: order.merchant,
     card: order.card,
+    voucher: order.voucher,
+    /** One shape for either rail, so a model can read the result without branching. */
+    fulfillment: order.voucher
+      ? {
+          rail: order.voucher.rail,
+          brand: order.voucher.brand,
+          rewardId: order.voucher.reward_id,
+          claimLink: order.voucher.link,
+          redemptionCode: order.voucher.code,
+        }
+      : order.card
+        ? { rail: 'card' as const, brand: order.card.brand, last4: order.card.last4, exp: `${order.card.exp_month}/${order.card.exp_year}` }
+        : null,
     error: order.error,
     decision: order.decision,
     tx: order.tx,

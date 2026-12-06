@@ -9,6 +9,8 @@ export interface PurchaseRecord {
   /** Also the order's Idempotency-Key, so re-sending the create request returns the same order. */
   key: string;
   amount_usd: string;
+  /** `card` (single-use test card) or `voucher` (brand gift card, else Virtual Visa). */
+  product?: 'card' | 'voucher';
   merchant: string | null;
   sku: string | null;
   note: string | null;
