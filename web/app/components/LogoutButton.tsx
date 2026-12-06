@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 
-export default function LogoutButton() {
+export default function LogoutButton({ className = 'btn btn-ghost py-1.5' }: { className?: string }) {
   const [busy, setBusy] = useState(false);
 
   async function logout() {
@@ -15,7 +15,7 @@ export default function LogoutButton() {
   }
 
   return (
-    <button type="button" className="btn btn-ghost py-1.5" onClick={logout} disabled={busy}>
+    <button type="button" className={className} onClick={logout} disabled={busy}>
       {busy ? 'Logging out…' : 'Log out'}
     </button>
   );
