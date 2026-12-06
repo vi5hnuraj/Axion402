@@ -16,7 +16,6 @@ export default async function SiteHeader() {
         </Link>
         <nav className="order-3 flex w-full items-center gap-6 text-sm text-zinc-300 md:order-none md:w-auto md:flex-1">
           <Link href="/#how" className="hover:text-[var(--fg)]">How it works</Link>
-          <Link href="/agents" className="hover:text-[var(--fg)]">Agents</Link>
           <Link href="/demo-store" className="hover:text-[var(--fg)]">Demo shop</Link>
           <a href={REPO_URL} className="hover:text-[var(--fg)]" target="_blank" rel="noreferrer">GitHub</a>
         </nav>

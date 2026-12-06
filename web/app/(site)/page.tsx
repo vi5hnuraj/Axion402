@@ -68,7 +68,7 @@ export default async function Home() {
       q: 'How do I use it from Claude Code?',
       a: (
         <>
-          Give the agent a wallet and an ENS name (see <Link className="link" href="/agents">setting up an agent</Link>), then run{' '}
+          Give the agent a wallet and an ENS name (see <Link className="link" href={user ? '/dashboard/agents?new=1' : '/signup'}>setting up an agent</Link>), then run{' '}
           <code className="rounded bg-[#efeaf8] px-1.5 py-0.5 font-mono text-xs text-[#3b2f77]">
             claude mcp add axion402 -- npx tsx ./sdk/src/cli.ts mcp
           </code>
@@ -97,19 +97,11 @@ export default async function Home() {
             </p>
             <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
               {user ? (
-                <Link href="/agents" className="btn btn-light">Open agents</Link>
+                <Link href="/dashboard" className="btn btn-light">Open dashboard</Link>
               ) : (
-                <Link href="/signup" className="btn btn-light">Create an account</Link>
+                <Link href="/signup" className="btn btn-light">Sign up</Link>
               )}
-              <Link href={user ? '/demo-store' : '/#how'} className="btn btn-glass">
-                {user ? 'Try the demo shop' : 'See how it works'}
-              </Link>
             </div>
-            {d.demoAgent && (
-              <Link href={`/agents/${encodeURIComponent(d.demoAgent)}`} className="mt-5 text-sm text-[#4a3f86] underline decoration-[#4a3f86]/40 underline-offset-4 hover:text-[#1b1535]">
-                See {d.demoAgent} live →
-              </Link>
-            )}
             <p className="mt-6 max-w-xl text-xs leading-relaxed text-[#7a4a0d]">
               Test cards only. Cards come from {issuerLabel(d.issuer)} and cannot be spent at real merchants.
             </p>
@@ -305,11 +297,10 @@ export default async function Home() {
           </h2>
           <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
             {user ? (
-              <Link href="/agents" className="btn btn-light">Open agents</Link>
+              <Link href="/dashboard" className="btn btn-light">Open dashboard</Link>
             ) : (
-              <Link href="/signup" className="btn btn-light">Create an account</Link>
+              <Link href="/signup" className="btn btn-light">Sign up</Link>
             )}
-            <Link href="/demo-store" className="btn btn-glass">Try the demo shop</Link>
             <a href={REPO_URL} className="btn btn-glass" target="_blank" rel="noreferrer">Code on GitHub</a>
           </div>
         </div>
