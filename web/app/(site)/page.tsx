@@ -6,7 +6,7 @@ import { getCurrentUser } from '@/app/lib/session';
 
 export const dynamic = 'force-dynamic';
 
-const BUILT_WITH = ['ENS', 'Uniswap API', 'USDC', 'Ethereum Sepolia', 'Tremendous', 'MCP'];
+const BUILT_WITH = ['ENS', 'Uniswap API', 'USDC', 'Ethereum Sepolia', 'MCP'];
 
 const STEPS = [
   ['Ask', 'The agent signs a request with its wallet. No API keys: the server checks the signature against the address in the agent’s ENS name.'],
