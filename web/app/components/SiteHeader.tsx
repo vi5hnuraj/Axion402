@@ -27,9 +27,10 @@ export default async function SiteHeader() {
           </span>
           {user ? (
             <>
-              <span className="hidden text-sm text-zinc-300 sm:inline">
+              <span className="hidden text-sm text-zinc-300 xl:inline">
                 Signed in as <span className="font-medium text-[var(--fg)]">{user.username}</span>
               </span>
+              <Link href="/dashboard" className="btn btn-light !px-4 !py-1.5 !text-sm">Dashboard</Link>
               <LogoutButton />
             </>
           ) : (

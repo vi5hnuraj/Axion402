@@ -37,7 +37,7 @@ export function looksLikeEnsName(value: string | null | undefined): value is str
 }
 
 /** Where to go after signing in: only a path on this site, never another host. */
-export function safeNext(value: string | null | undefined, fallback = '/agents'): string {
+export function safeNext(value: string | null | undefined, fallback = '/dashboard'): string {
   if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//') || value.startsWith('/' + String.fromCharCode(92))) return fallback;
   return value.length > 300 ? fallback : value;
 }

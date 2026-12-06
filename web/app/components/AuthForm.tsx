@@ -109,7 +109,7 @@ export default function AuthForm({ mode, next }: { mode: Mode; next: string }) {
         </form>
         <p className="mt-6 text-center text-sm muted">
           {copy.switchText}{' '}
-          <Link className="link" href={`${mode === 'login' ? '/signup' : '/login'}${next !== '/agents' ? `?next=${encodeURIComponent(next)}` : ''}`}>
+          <Link className="link" href={`${mode === 'login' ? '/signup' : '/login'}${next !== '/dashboard' ? `?next=${encodeURIComponent(next)}` : ''}`}>
             {copy.switchLink}
           </Link>
         </p>
