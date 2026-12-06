@@ -1,0 +1,63 @@
+@font-face {
+  font-family: 'Space Grotesk';
+  src: url('assets/space-grotesk.woff2') format('woff2');
+  font-weight: 300 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #13111c; color: #f3eff9; font-family: 'Space Grotesk', sans-serif; }
+main { position: relative; width: 100%; height: 100%; overflow: hidden; isolation: isolate; }
+.backdrop { position: absolute; inset: 0; background: radial-gradient(ellipse at 80% 30%, #282045 0%, #13111c 59%); }
+.backdrop::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 159px, #39324a 160px); opacity: .27; }
+h1, h2, p, figure { margin: 0; }
+h1, h2 { line-height: .97; letter-spacing: -.068em; font-weight: 700; }
+h1 { font-size: 126px; }
+h2 { font-size: 102px; }
+code, .mast, .footer, .tag, .source, .record { font-family: ui-monospace, monospace; }
+.accent { color: #c3a8ff; }
+.positive { color: #aee6bf; }
+.mast, .footer { position: absolute; left: 109px; right: 109px; z-index: 4; display: flex; justify-content: space-between; pointer-events: none; }
+.mast { top: 52px; font-size: 28px; font-weight: 700; letter-spacing: .12em; }
+.footer { bottom: 37px; color: #b5abc6; font-size: 28px; letter-spacing: .06em; }
+.rail { position: absolute; left: 109px; right: 109px; bottom: 86px; height: 2px; background: #483b5e; }
+.rail > div { width: 100%; height: 100%; background: #c3a8ff; transform-origin: left; }
+.slate { position: absolute; inset: 115px 109px 117px; display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 30px; }
+.tag { color: #c3a8ff; font-size: 28px; letter-spacing: .12em; }
+.source { color: #d1c8df; font-size: 28px; }
+.deck { font-size: 44px; color: #e2d8ef; }
+.wordmark { font-size: 202px; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.outcome { min-width: 0; padding: 34px; border: 2px solid #685a7c; background: #211a2d; display: flex; flex-direction: column; gap: 15px; overflow: hidden; }
+.outcome strong { font-size: 88px; line-height: .9; letter-spacing: -.06em; }
+.outcome span { font-size: 35px; font-weight: 700; }
+.outcome img { width: 100%; height: auto; display: block; border: 1px solid #574960; }
+.outcome.allowed { color: #aee6bf; border-top-color: #aee6bf; }
+.outcome.returned { color: #c3a8ff; border-top-color: #c3a8ff; }
+.flow { display: flex; align-items: center; font-size: 39px; font-weight: 600; gap: 25px; margin: 17px 0; }
+.flow span, .recap span { border: 2px solid #6d5d88; background: #241b34; padding: 22px 33px; }
+.flow i, .change i, .transfer i { font-style: normal; color: #c3a8ff; }
+.compact { font-size: 32px; }
+.rules-capture { position: relative; border: 2px solid #74628f; width: 1347px; }
+.rules-capture img { display: block; width: 100%; height: auto; }
+.highlight { position: absolute; left: 0; right: 0; border: 3px solid #c3a8ff; box-shadow: inset 0 0 18px #b08ded30; pointer-events: none; }
+.highlight.cap { top: 21.8%; height: 13.1%; }
+.highlight.hosts { top: 48%; height: 13.2%; }
+.captured { border: 2px solid #6d5d88; }
+.captured img { width: 100%; height: auto; display: block; }
+.receipt-label, .record { font-size: 29px; color: #e2d8ef; }
+.shop-capture { border-color: #9acaa9; }
+.change { display: flex; align-items: center; gap: 80px; font-size: 166px; line-height: 1.14; letter-spacing: -.07em; }
+.change span { color: #c5b9d4; }
+.change strong { color: #c3a8ff; }
+.chain-note { display: flex; align-items: center; gap: 26px; font-size: 28px; }
+.chain-note span, .transfer span { color: #c3a8ff; }
+.chain-note code { padding: 12px 17px; background: #231b33; border: 2px solid #695780; }
+.transfer { display: flex; align-items: center; gap: 80px; font-size: 38px; }
+.transfer div { display: flex; flex-direction: column; gap: 10px; padding: 22px 30px; background: #261c37; border: 2px solid #695780; }
+.transfer span { font-size: 28px; }
+.recap { display: flex; gap: 25px; font-size: 31px; font-weight: 600; }
+.links { font-size: 31px; line-height: 1.6; color: #f3eff9; }
+.links code { color: #c3a8ff; margin-right: 30px; }

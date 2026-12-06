@@ -2,7 +2,23 @@
 
 An AI agent funds a test-card purchase with crypto. The owner sets spending rules in ENS, and Axion402 checks those rules again before releasing money from escrow.
 
-- **The owner sets the rules in ENS.** The agent has a name such as `shopper.alice.eth`. Its address record is the agent's wallet, and its text records hold the limits: per-card cap, daily cap, an approve-above amount and a status. Only the owner can change them, and every order reads them live.
+## ENS prize demo
+
+Two $0.50 orders used the same Sepolia agent and shop. The first checkout was approved. After the second quote, the owner lowered `axion.card-cap` from $2.00 to $0.01. The agent paid the existing quote, Axion402 re-read ENS, and escrow returned all 0.50 test USDC before Axion402 issued a card.
+
+[Live agent dashboard](https://axion402.ajnasnb.workers.dev/agents/shopper.axion402.eth) · [Demo shop and receipts](https://axion402.ajnasnb.workers.dev/demo-store) · [Video script and shot list](demo/voiceover.txt) · [Editable picture cut](demo/video/README.md)
+
+| Step | Public Sepolia evidence |
+|---|---|
+| Order A funded and settled | [Escrow payment](https://sepolia.etherscan.io/tx/0xe162a2cc10a14ce035fd0e6a3339e7ca6dbb623f11e0925c39c7ee453d229198) · [Settlement](https://sepolia.etherscan.io/tx/0x3bbc1e40950319a8bda8d12bfcfbd40b4b9439b27f7d82bc0307e77eafe63701) |
+| Owner lowered the cap before Order B paid | [ENS write](https://sepolia.etherscan.io/tx/0x372ef67c3e2494eeafce9779a1f5752a9d665a2fbbad175ca9da127005093f19) · [Escrow payment](https://sepolia.etherscan.io/tx/0xdf28de3a6e8a0e552dc21aeb2e67e705ed09dc0ac79f3c1f62c3d37bcc9117cb) |
+| Order B was refunded in full | [ENS decision block](https://sepolia.etherscan.io/block/12281148) · [Refund transfer](https://sepolia.etherscan.io/tx/0x24afb50c05e1239af886398688282fa9824e2024f0107ab232df5aa757371e3e) · [Cap restored](https://sepolia.etherscan.io/tx/0x356ccbaa938b7f0fa07d6764cd26f4c538db6471b87eeee3dc8fad0499f9171c) |
+
+Run `npm install` and `npm run demo:verify` to check the fixed transaction receipts, ENS record writes, escrow order IDs, and refund transfer against Sepolia. The command uses public RPC endpoints and requires no wallet, keys, or funds. Online shop receipts show the simulated card authorization separately from the on-chain escrow settlement.
+
+## Product
+
+- **The owner sets the rules in ENS.** The agent has a name such as `shopper.alice.eth`. Its address record is the agent's wallet, and its text records hold the per-card cap, daily cap, approval threshold, status, and optional checkout hosts. The service reads these rules when quoting and again before issuance.
 - **No API keys.** The agent signs each request with its wallet. The server looks the name up in ENS and checks the signature against the address there.
 - **The money sits in escrow until the card exists.** The contract accepts only the quoted amount, only from that agent, and only once. If issuance fails, the server can refund the order. The agent can also reclaim funds that are still in escrow after 30 minutes.
 - **The SDK sends card details directly to the shop.** Checkout requires the host named on the order and rejects redirects. A separate MCP tool can reveal test-card details for manual entry.
@@ -21,7 +37,7 @@ Agent (Claude via MCP, or the CLI) ── signed requests ──► server    Ca
 
 1. `POST /v1/orders` checks the agent's ENS rules. It refuses the order, parks it for the owner's approval (202), or answers **402 Payment Required** with a quote signed under EIP-712 and valid for five minutes.
 2. The agent calls `pay(orderId, amount, expiry, signature)` on the escrow, swapping ETH for USDC first if needed.
-3. The server confirms payment on-chain at the configured depth, then reads ENS again. A pause, hold, or spending cap that blocks the order triggers a refund. Otherwise, the server requests a test card capped at the order amount and uses the order id as the issuer's idempotency key before sending `settle`.
+3. The server confirms payment on-chain at the configured depth, then reads ENS again. A pause, hold, spending cap, or merchant rule that blocks the order triggers a refund. Otherwise, the server requests a test card capped at the order amount and uses the order id as the issuer's idempotency key before sending `settle`.
 4. The card can be read only after the contract shows the order as **Settled**. If the issuer fails three times, the card is closed and the escrow refunds the agent.
 5. The agent checks out through the demo shop. The bundled test issuer declines reuse after the first approved charge. The Lithic adapter requests `SINGLE_USE` with a lifetime cap. See the sandbox verification below for the observed behavior.
 
@@ -99,13 +115,13 @@ npm run e2e:local    # real escrow on a Hardhat node + real server code + real S
    npm run deploy:sepolia
    ```
    Put the address in `ESCROW_ADDRESS`.
-3. Deploy `web/` to Vercel (root directory `web`) with the server variables from `.env.example`. Use a Turso database there.
+3. Deploy `web/` with Wrangler and the native D1 binding, as shown below. The Next.js workspace also supports a Vercel deployment with Turso.
 4. Write the service records and the agent's records:
    ```powershell
-   npm run ens -- service axion402.eth --api https://<your-app>.vercel.app --escrow 0x…
+   npm run ens -- service axion402.eth --api https://<your-app>.workers.dev --escrow 0x…
    npm run ens -- agent shopper.alice.eth --address <agent wallet> --card-cap 20 --daily-cap 50
    ```
-   Set `DEMO_AGENT_NAME=shopper.alice.eth` on Vercel so the landing page links to that agent's live page.
+   Set `DEMO_AGENT_NAME=shopper.alice.eth` in the deployment configuration so the landing page links to that agent's live page.
 5. Set up the agent:
    ```powershell
    npm run axion -- init
@@ -149,7 +165,7 @@ The CLI also has `axion buy`, `axion status`, `axion resume` and `axion refund`.
 - Signed requests cover the service name, method, path, timestamp, idempotency key and body hash. Each signature is accepted once, within a two-minute window.
 - The daily-cap check and the order insert are one conditional SQL statement, so two simultaneous orders cannot both slip under the cap.
 - The orders table stores the issuer token and masked card metadata. The bundled issuer stores generated test credentials in its own table so it can simulate card authorizations.
-- The agent wallet is a hot key that holds a small float by design. The ENS caps bound what a stolen key can spend.
+- The agent wallet is a hot key that holds a small float by design. ENS caps bound Axion402 orders. Anyone holding the wallet key can transfer its available funds directly.
 
 ## Status
 
@@ -181,6 +197,15 @@ Verified locally:
 4. For the local replay, run `npm run e2e:local`. It uses the actual escrow contract on Hardhat, in-memory ENS records, and the bundled test issuer. It exercises both a cap change after a quote and a pause after payment.
 
 The [recording script](demo/voiceover.txt) follows the Sepolia flow.
+
+## Work remaining
+
+| Priority | Gap | Where it belongs |
+|---|---|---|
+| Production card authorization | Enforce merchant identity at the issuer and verify approvals, partial charges, reversals, and single-use behavior against that card program. The ENS host rule currently stays within Axion402’s order and SDK checkout flow. | `backend/src/issuer/`, with sandbox and end-to-end checks |
+| Approval and issuance reliability | Extend reconciliation coverage for issuer timeouts, pay and refund transaction replacement, and outages during ENS reads. Instrument retries and alert when a paid order remains unresolved. | `backend/src/orders.ts`, `backend/src/chain.ts`, Worker reconciliation |
+| Owner onboarding | Add an owner-signed flow for linking the agent’s ENS name, writing spending records, and previewing the effective policy before sending the update. | `web/app/agents/`, `scripts/ens-setup.ts`, ENS integration |
+| Shared budgets | Decide whether related agents need a single team spending pool, then reserve spend atomically across the group. Today a parent sets a ceiling for each agent. | `core/src/policy.ts`, `backend/src/orders.ts`, and the database |
 
 ## Prize notes
 
