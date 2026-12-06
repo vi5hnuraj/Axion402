@@ -19,13 +19,13 @@ function mock(handler: (method: string, path: string, body: any, headers: Record
 const CARD = { token: 'card_1', last_four: '1234', exp_month: '06', exp_year: '2029', pan: '4111111111111234', cvv: '123', state: 'OPEN' };
 
 describe('LithicIssuer', () => {
-  it('creates a single-use card limited to the order amount', async () => {
+  it('requests a single-use card with a lifetime cap at the order amount', async () => {
     const { issuer, calls } = mock(() => ({ status: 201, body: CARD }));
     const card = await issuer.createCard({ idempotencyKey: '0xabc', amountCents: 1200, memo: 'axion402 0xabc' });
     expect(calls[0]).toMatchObject({
       method: 'POST',
       path: '/cards',
-      body: { type: 'SINGLE_USE', spend_limit: 1200, spend_limit_duration: 'TRANSACTION', memo: 'axion402 0xabc' },
+      body: { type: 'SINGLE_USE', spend_limit: 1200, spend_limit_duration: 'FOREVER', memo: 'axion402 0xabc' },
     });
     expect(calls[0]!.headers.Authorization).toBe('sandbox-key');
     expect(calls[0]!.headers['Idempotency-Key']).toBe('0xabc');

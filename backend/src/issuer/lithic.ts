@@ -1,8 +1,8 @@
 import { AxionError, type CardDetails } from '@axion402/core';
 import type { ChargeInput, ChargeResult, IssuedCard, Issuer } from './types';
 
-// Lithic's sandbox: real issuing API, test cards only. Single-use cards with a per-transaction
-// spend limit equal to the order amount; the shop's charge goes through Lithic's authorization simulator.
+// Lithic's sandbox: real issuing API, test cards only. Request SINGLE_USE with a lifetime
+// ceiling equal to the order amount. The shop sends charges to the authorization simulator.
 
 interface LithicCard {
   token: string;
@@ -40,7 +40,7 @@ export class LithicIssuer implements Issuer {
     const card = await this.call<LithicCard>(
       'POST',
       '/cards',
-      { type: 'SINGLE_USE', spend_limit: input.amountCents, spend_limit_duration: 'TRANSACTION', memo: input.memo.slice(0, 255) },
+      { type: 'SINGLE_USE', spend_limit: input.amountCents, spend_limit_duration: 'FOREVER', memo: input.memo.slice(0, 255) },
       { 'Idempotency-Key': input.idempotencyKey.slice(0, 255) },
     );
     return { token: card.token, ...this.masked(card) };
