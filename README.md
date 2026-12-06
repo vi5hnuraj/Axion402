@@ -1,10 +1,20 @@
 # Axion402
 
-An AI agent funds a test-card purchase with crypto. The owner sets spending rules in ENS, and Axion402 checks those rules again before releasing money from escrow.
+Axion402 gives an AI agent a way to fund a Web2 checkout with crypto. A direct card order gets a single-use test card capped at the checkout total. A reward order gets a Tremendous sandbox gift card or prepaid Visa link. The owner sets spending rules in ENS, and Axion402 rechecks them before issuing anything.
 
 ## ENS prize demo
 
-The current [video and recording script](demo/video/README.md) follow `rehearsal.axion402.eth` through two $0.50 purchases. ENS identifies the agent and supplies the owner’s current limits. The agent uses Uniswap to buy the exact USDC shortfall. Sepolia escrow can settle the payment after our bundled test issuer returns a single-use card or send the funds back when the ENS recheck blocks issuance. The first order cleared checkout. The second returned all 0.50 USDC after the owner lowered the cap to $0.01. [Rehearsal proof manifest](demo/rehearsal-proof.json)
+The **3:06 narrated demo** opens on an illustrative $12 checkout, then shows the direct-card test, the Tremendous reward flow, and the ENS-triggered refund. [Live demo website](https://axion402-tremendous.ajnasnb.workers.dev/) · [Public agent activity](https://axion402-tremendous.ajnasnb.workers.dev/agents/shopper.axion402.eth) · [Timestamped transcript](demo/tremendous-walkthrough/TRANSCRIPT.md) · [Recording script and shot list](demo/tremendous-walkthrough/RECORDING-V2.md)
+
+| Demo step | Verified result |
+| --- | --- |
+| Single-use card | The built-in test issuer approved a $0.50 purchase and declined a second charge on the same card. [Test log](demo/ens-sepolia-retry.log) |
+| Tremendous rewards | Separate $1.00 and $1.25 prepaid Visa sandbox orders settled on Sepolia. [First settlement](https://sepolia.etherscan.io/tx/0x2e24f8c59cb284af2183aefd4dde9b699891307b51d8456985668aa910b05985) · [Second settlement](https://sepolia.etherscan.io/tx/0x09fc4e968d16efcda3c2ee65510575c1be06019154397df3ee6553b5fff39d54) |
+| ENS cap change and refund | The cap dropped from $2.00 to $0.01 after the quote and before payment. Axion402 blocked reward issuance, and escrow returned all 1.00 USDC to the original wallet. [ENS write](https://sepolia.etherscan.io/tx/0xe3fa0cb313bf351eb9abb3152ee67a1282f439c3cfd71721f814d708546e4eac) · [Refund](https://sepolia.etherscan.io/tx/0xbf806baefd95bb17ce4c8200f3e96a83c8e4382f3562000cc00369e2fce35e2a) |
+
+Verify the two settlements, voucher privacy, cap change, and refund with `node demo/tremendous-walkthrough/verify.mjs`. The app and receipts use Sepolia test USDC and sandbox issuance. Production use depends on the merchant’s card acceptance and the issuing program.
+
+The [earlier rehearsal](demo/video/README.md) captured an exact-output Uniswap swap, a $0.50 checkout, and a second $0.50 order that refunded in full after the ENS cap changed. [Rehearsal proof manifest](demo/rehearsal-proof.json)
 
 Run `npm install` and `npm run demo:verify -- --rehearsal` to check both exact-output swaps, escrow settlement, ENS cap writes, and the full refund using public Sepolia receipts. To run the workflow with a new authorized agent, use `npm run e2e -- --expect-swap --lower-cap`. The live run needs a funded Sepolia test wallet, its ENS owner key for the cap write, and a deployed Worker.
 
