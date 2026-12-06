@@ -93,7 +93,7 @@ export default async function OrdersPage({ searchParams }: Search) {
                   <th>Agent</th>
                   <th>Shop</th>
                   <th className="num">Amount</th>
-                  <th>Card</th>
+                  <th>Card / reward</th>
                   <th>Status</th>
                   <th className="num">When</th>
                 </tr>
@@ -112,7 +112,28 @@ export default async function OrdersPage({ searchParams }: Search) {
                       <td className="text-[#1b1535]">{labelOf(o.agent)}</td>
                       <td className="text-[#6a6483]">{o.merchant ?? '—'}</td>
                       <td className="num text-[#1b1535]">${o.amount_usd}</td>
-                      <td className="font-mono text-[12px] text-[#6a6483]">{o.card ? `•••• ${o.card.last4}` : '—'}</td>
+                      <td className="text-[12px] text-[#6a6483]">
+                        {o.card ? (
+                          <span className="font-mono">•••• {o.card.last4}</span>
+                        ) : o.voucher ? (
+                          <>
+                            <div className="text-[#1b1535]">{o.voucher.rail === 'virtual_card' ? 'Virtual Prepaid Visa' : 'Brand Gift Card'}</div>
+                            <div>{o.voucher.brand}</div>
+                            {o.voucher.link && (
+                              <a
+                                href={o.voucher.link}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="text-[#6a49d8] no-underline hover:text-[#4c2fb8]"
+                              >
+                                Redeem reward ↗
+                              </a>
+                            )}
+                          </>
+                        ) : (
+                          '—'
+                        )}
+                      </td>
                       <td>
                         <OrderBadge phase={shownPhase(o)} />
                       </td>
@@ -148,6 +169,31 @@ export default async function OrdersPage({ searchParams }: Search) {
                   {' '}
                   · exp {String(selected.card.exp_month).padStart(2, '0')}/{String(selected.card.exp_year).slice(-2)} · {selected.card.test_mode ? 'test mode' : 'live'}
                 </span>
+              </Field>
+            )}
+            {selected.voucher && (
+              <Field label={selected.voucher.rail === 'virtual_card' ? 'Virtual Prepaid Visa' : 'Brand Gift Card'}>
+                <span className="text-[#1b1535]">
+                  {selected.voucher.brand}
+                  <span className="text-[#6a6483]">
+                    {' '}
+                    · {selected.voucher.test_mode ? 'test reward' : 'live reward'} · via {selected.voucher.provider}
+                  </span>
+                </span>
+                <span className="mt-0.5 block break-all font-mono text-[12px] text-[#6a6483]">reward {selected.voucher.reward_id}</span>
+                {selected.voucher.code && (
+                  <span className="mt-0.5 block font-mono text-[12px] text-[#1b1535]">code {selected.voucher.code}</span>
+                )}
+                {selected.voucher.link && (
+                  <a
+                    href={selected.voucher.link}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mt-1 inline-block font-mono text-[12.5px] text-[#6a49d8] no-underline hover:text-[#4c2fb8]"
+                  >
+                    Redeem reward ↗
+                  </a>
+                )}
               </Field>
             )}
             <Field label="Escrow payment">

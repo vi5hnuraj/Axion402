@@ -58,7 +58,7 @@ export default async function Home() {
     },
     {
       q: 'Can an agent buy gift cards?',
-      a: 'The working demo issues sandbox virtual cards. Merchant-specific vouchers are a future fulfillment option that needs a supplier for the catalog, delivery, and redemption.',
+      a: 'Both rails are live. Every order settles crypto into the Axion402 escrow first, then is fulfilled one of two ways: a single-use Virtual Visa card capped at the order amount (TestIssuer, or the Lithic sandbox), or an instant Web2 reward from Tremendous — the merchant’s own brand gift card (Amazon, Uber, Apple, Stripe) when one supports the amount, otherwise an exact-amount Virtual Prepaid Visa card. Voucher orders return a reward id and a redemption link or code. Both rails are sandbox/test rewards in this build.',
     },
     {
       q: 'What is the account on this site for?',
