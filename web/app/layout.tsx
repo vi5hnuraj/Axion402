@@ -5,7 +5,7 @@ export const metadata: Metadata = {
   title: { default: 'Axion402: spending controls for AI agents', template: '%s · Axion402' },
   description:
     'Fund test-card checkout or Tremendous sandbox rewards with Sepolia USDC under ENS spending rules.',
-  icons: { icon: '/axion402-mark.png' },
+  icons: { icon: { url: '/axion402-symbol.png', type: 'image/png', sizes: '512x512' } },
 };
 
 export default function RootLayout({

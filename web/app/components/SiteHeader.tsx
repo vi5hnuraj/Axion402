@@ -10,7 +10,7 @@ export default async function SiteHeader() {
     <header className="sticky top-0 z-40 border-b border-[var(--line)] bg-[var(--bg)]/80 backdrop-blur">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 gap-y-2 px-6 py-3.5">
         <Link href="/" className="flex items-center gap-2.5 leading-none no-underline">
-          <img src="/axion402-mark.png" width={36} height={36} alt="" className="rounded-lg" />
+          <img src="/axion402-symbol.png" width={36} height={36} alt="" className="rounded-lg" />
           <span>
             <span className="block text-xl font-semibold tracking-tight">
               Axion<span className="text-brand">402</span>
