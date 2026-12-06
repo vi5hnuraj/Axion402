@@ -1,6 +1,6 @@
 # Axion402 ENS prize picture cut
 
-This is the editable 2:54, 16:9 picture cut. The opening motion sequence links ENS identity and policy, Uniswap funding, Sepolia escrow, and Lithic sandbox checkout. The rest of the film follows the same rehearsal wallet through one approved checkout and one full refund, using live captures of the signed-in dashboard, public agent page, and demo shop. The cut includes full Sepolia transaction IDs and stays silent for the narrator’s recording. [Exact voiceover and shot list](../voiceover.txt)
+This is the editable 2:54, 16:9 picture cut. The first ten seconds animate two $0.50 orders, the ENS cap change, and the payment returning from escrow. The next scene connects ENS identity and policy, Uniswap funding, Sepolia escrow, and Lithic sandbox checkout. The rest of the film follows that same rehearsal wallet through the verified orders, using live captures of the signed-in dashboard, public agent page, and demo shop. The cut includes full Sepolia transaction IDs and stays silent for the narrator’s recording. [Exact voiceover and shot list](../voiceover.txt)
 
 ## Open the timeline
 

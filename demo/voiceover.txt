@@ -5,8 +5,8 @@ Read only the VO lines. Leave a short pause between takes.
 Pronounce Axion402 “AX-ee-on four-oh-two,” Lithic “LITH-ik,” ENS “E N S,” and Sepolia “seh-POH-lee-uh.”
 
 01  00:00–00:10  SAME PRICE, DIFFERENT OUTCOME
-SHOW  Reveal the approved receipt. Then reveal the refunded order beside it.
-VO  “Two fifty-cent orders. The first clears checkout. On the second, one change in E N S sends the money back.”
+SHOW  0:00–0:02.6, move the payment marker from the agent wallet through escrow to Lithic. At 0:02.65, reveal the approved receipt. At 0:03.35, introduce the second $0.50 quote and change the ENS cap from $2.00 to $0.01. Move its payment into escrow, block issuance, then reverse the marker and reveal the actual refund row.
+VO  “Two fifty-cent orders. The first clears checkout. On the second, the owner changes one E N S record, and escrow sends the full payment back.”
 
 02  00:10–00:28  WHY THE STACK MATTERS
 SHOW  Light up the four stages in order. Before the card stage, reveal the fresh ENS check and its two outcomes.
