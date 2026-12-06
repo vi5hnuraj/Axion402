@@ -9,6 +9,7 @@ import { OrderService, type HoldWriter } from './orders';
 import { UniswapClient } from './uniswap';
 import { EnsHoldWriter } from './hold';
 import { hardhat, sepolia } from 'viem/chains';
+import { shareContext } from '#axion-db';
 
 export interface AppContext {
   cfg: Config;
@@ -85,6 +86,7 @@ let cached: Promise<AppContext> | null = null;
 
 /** The process-wide context, built once from environment variables. */
 export function getContext(): Promise<AppContext> {
+  if (!shareContext) return buildContext(loadConfig());
   if (!cached) {
     cached = buildContext(loadConfig()).catch((e) => {
       cached = null;

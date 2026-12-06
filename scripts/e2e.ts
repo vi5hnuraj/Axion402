@@ -1,6 +1,7 @@
 // End-to-end run on Sepolia against the deployed service, with the agent set up by `axion init` + `axion link`.
 //   tsx scripts/e2e.ts            approved order + checkout, over-cap refusal, second payment rejected
 //   tsx scripts/e2e.ts --pause    also: owner pauses in ENS (refusal), and pause between quote and payment (refund).
+//   tsx scripts/e2e.ts --lower-cap  also: a paid quote is refunded after the owner lowers the ENS card cap.
 //                                 Needs OWNER_PRIVATE_KEY and SEPOLIA_RPC_URL in .env.local.
 import { AxionError, RECORD_KEYS, parseUsd, type PaymentInstructions } from '@axion402/core';
 import { buy, checkout, openAgent } from '@axion402/sdk';
@@ -14,6 +15,45 @@ const check = (name: string, ok: boolean, detail = '') => {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  (${detail})` : ''}`);
 };
 const tx = (h: string | null) => (h ? `https://sepolia.etherscan.io/tx/${h}` : '-');
+
+async function verifyLoweredCap(a: Awaited<ReturnType<typeof openAgent>>, merchant: string) {
+  const owner = ensClients(need('SEPOLIA_RPC_URL'), needKey('OWNER_PRIVATE_KEY'));
+  const name = a.config.agent!;
+  const key = RECORD_KEYS.cardCap;
+  const originalCap = await owner.pub.getEnsText({ name, key });
+  if (originalCap === null || parseUsd(originalCap) < 50) {
+    throw new Error('The demo agent needs an explicit ENS card cap of at least $0.50');
+  }
+
+  const amount = 500_000n;
+  if ((await a.payer.allowance()) < amount) await a.payer.approveEscrow();
+  const balanceBefore = await a.payer.usdcBalance();
+  const { order } = await a.client.createOrder({ amount_usd: '0.50', product: 'card', merchant, sku: 'sticker-pack' }, crypto.randomUUID());
+  if (!order.payment) throw new Error('The refund demo needs a payable quote before lowering the cap');
+  await a.payer.checkQuote(order.payment, amount);
+
+  try {
+    const capWrite = await setText(owner, name, key, '0.01');
+    console.log(`      owner lowers cap (${originalCap} → 0.01): ${tx(capWrite)}`);
+    const payment = await a.payer.pay(order.order_id, order.payment);
+    await a.payer.waitFor(payment);
+    console.log(`      pay ${tx(payment)}`);
+
+    let result = await a.client.confirm(order.order_id, payment);
+    for (let i = 0; i < 40 && (result.phase === 'awaiting_payment' || result.phase === 'paid'); i++) {
+      await new Promise((resolve) => setTimeout(resolve, 6000));
+      result = await a.client.getOrder(order.order_id);
+    }
+
+    check('new ENS cap blocks the quoted order', result.decision?.rule === 'card_cap' && result.decision.decision === 'blocked',
+      `ENS block ${result.decision?.block_number ?? '-'}; ${result.error ?? '-'}`);
+    check('payment refunded before issuance', result.phase === 'refunded' && result.card === null && !result.tx.settle && Boolean(result.tx.refund),
+      tx(result.tx.refund));
+    check('agent recovered the full USDC payment', (await a.payer.usdcBalance()) === balanceBefore);
+  } finally {
+    console.log(`      owner restores cap (${originalCap}): ${tx(await setText(owner, name, key, originalCap))}`);
+  }
+}
 
 async function main() {
   const a = await openAgent();
@@ -67,6 +107,8 @@ async function main() {
       console.log(`      owner resumes: ${tx(await setText(owner, agentName, RECORD_KEYS.status, 'active'))}`);
     }
   }
+
+  if (has('--lower-cap')) await verifyLoweredCap(a, merchant);
 
   const failed = results.filter((r) => !r.ok).length;
   console.log(`\n${results.length - failed}/${results.length} checks passed`);

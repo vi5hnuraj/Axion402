@@ -89,7 +89,7 @@ export class TestIssuer implements Issuer {
     // simultaneous charges approve at most once.
     const closed = await this.db.execute({
       sql: "UPDATE test_cards SET state = 'CLOSED' WHERE token = ? AND state = 'OPEN'",
-      args: [row.token],
+      args: [String(row.token)],
     });
     if (closed.rowsAffected === 0) return { approved: false, reason: 'card_closed' };
     return { approved: true, reason: 'approved' };

@@ -1,12 +1,10 @@
-import { dnsEncode, ENSV2_SET_TEXT_ABI } from '@axion402/backend';
-import { createPublicClient, createWalletClient, http, type Address, type Hex, type PublicClient } from 'viem';
+import { dnsEncode, ENSV2_SET_TEXT_ABI, ensTextWriteData, selectEnsWriteData } from '@axion402/backend';
+import { createPublicClient, createWalletClient, encodeFunctionData, http, namehash, parseAbi, type Address, type Hex, type PublicClient } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { sepolia } from 'viem/chains';
 import { normalize } from 'viem/ens';
 
-// ENSv2 resolver writes on Sepolia: setText / setAddress take the DNS-encoded name, so one
-// resolver can hold records for alice.eth and shopper.alice.eth without minting a subname.
-
+// Legacy resolver setter signatures used before the current Sepolia deployment.
 export const ENSV2_RESOLVER_ABI = [
   ...ENSV2_SET_TEXT_ABI,
   {
@@ -21,6 +19,8 @@ export const ENSV2_RESOLVER_ABI = [
     outputs: [],
   },
 ] as const;
+
+const SET_ADDR_NODE_ABI = parseAbi(['function setAddr(bytes32 node, uint256 coinType, bytes addressBytes)']);
 
 export function ensClients(rpcUrl: string, key: Hex) {
   const transport = http(rpcUrl, { timeout: 30_000, retryCount: 2 });
@@ -41,29 +41,20 @@ export async function resolverOf(c: Clients, name: string): Promise<Address> {
 
 export async function setText(c: Clients, name: string, key: string, value: string): Promise<Hex> {
   const resolver = await resolverOf(c, name);
-  const { request } = await c.pub.simulateContract({
-    address: resolver,
-    abi: ENSV2_RESOLVER_ABI,
-    functionName: 'setText',
-    args: [dnsEncode(name), key, value],
-    account: c.account,
-  });
-  const hash = await c.wallet.writeContract(request);
-  await c.pub.waitForTransactionReceipt({ hash });
-  return hash;
+  return write(c, resolver, await ensTextWriteData(c.pub, c.account.address, resolver, name, key, value));
 }
 
 export async function setEthAddress(c: Clients, name: string, addr: Address): Promise<Hex> {
   const resolver = await resolverOf(c, name);
-  const { request } = await c.pub.simulateContract({
-    address: resolver,
-    abi: ENSV2_RESOLVER_ABI,
-    functionName: 'setAddress',
-    args: [dnsEncode(name), 60n, addr],
-    account: c.account,
-  });
-  const hash = await c.wallet.writeContract(request);
-  await c.pub.waitForTransactionReceipt({ hash });
+  const current = encodeFunctionData({ abi: SET_ADDR_NODE_ABI, functionName: 'setAddr', args: [namehash(normalize(name)), 60n, addr] });
+  const legacy = encodeFunctionData({ abi: ENSV2_RESOLVER_ABI, functionName: 'setAddress', args: [dnsEncode(name), 60n, addr] });
+  return write(c, resolver, await selectEnsWriteData(c.pub, c.account.address, resolver, current, legacy));
+}
+
+async function write(c: Clients, to: Address, data: Hex): Promise<Hex> {
+  const hash = await c.wallet.sendTransaction({ to, data });
+  const receipt = await c.pub.waitForTransactionReceipt({ hash });
+  if (receipt.status !== 'success') throw new Error(`ENS write reverted: ${hash}`);
   return hash;
 }
 

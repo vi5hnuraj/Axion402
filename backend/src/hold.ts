@@ -1,5 +1,5 @@
 import { RECORD_KEYS } from '@axion402/core';
-import { createPublicClient, createWalletClient, http, stringToBytes, toHex, type Hex, type PublicClient } from 'viem';
+import { createPublicClient, createWalletClient, encodeFunctionData, http, namehash, parseAbi, stringToBytes, toHex, type Address, type Hex, type PublicClient } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { sepolia } from 'viem/chains';
 import { normalize } from 'viem/ens';
@@ -22,6 +22,29 @@ export const ENSV2_SET_TEXT_ABI = [
     outputs: [],
   },
 ] as const;
+
+const SET_TEXT_NODE_ABI = parseAbi(['function setText(bytes32 node, string key, string value)']);
+
+/** Prefer the current ENS setter and preserve support for resolvers using DNS-encoded setters. */
+export async function selectEnsWriteData(pub: PublicClient, from: Address, to: Address, current: Hex, legacy: Hex): Promise<Hex> {
+  try {
+    await pub.call({ account: from, to, data: current });
+    return current;
+  } catch (currentError) {
+    try {
+      await pub.call({ account: from, to, data: legacy });
+      return legacy;
+    } catch {
+      throw currentError;
+    }
+  }
+}
+
+export function ensTextWriteData(pub: PublicClient, from: Address, resolver: Address, name: string, key: string, value: string) {
+  const current = encodeFunctionData({ abi: SET_TEXT_NODE_ABI, functionName: 'setText', args: [namehash(normalize(name)), key, value] });
+  const legacy = encodeFunctionData({ abi: ENSV2_SET_TEXT_ABI, functionName: 'setText', args: [dnsEncode(name), key, value] });
+  return selectEnsWriteData(pub, from, resolver, current, legacy);
+}
 
 /** DNS wire format of a normalised name: each label as <length><bytes>, then a zero byte. */
 export function dnsEncode(name: string): Hex {
@@ -64,14 +87,8 @@ export class EnsHoldWriter implements HoldWriter {
     const resolver = await this.pub.getEnsResolver({ name });
     const value = `${reason} (set by the service at ${new Date().toISOString()})`;
     return this.o.withLock(async () => {
-      const { request } = await this.pub.simulateContract({
-        address: resolver,
-        abi: ENSV2_SET_TEXT_ABI,
-        functionName: 'setText',
-        args: [dnsEncode(name), RECORD_KEYS.hold, value],
-        account: this.account,
-      });
-      return this.wallet.writeContract(request);
+      const data = await ensTextWriteData(this.pub, this.account.address, resolver, name, RECORD_KEYS.hold, value);
+      return this.wallet.sendTransaction({ to: resolver, data });
     });
   }
 }

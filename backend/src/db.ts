@@ -1,8 +1,22 @@
-import { createClient, type Client, type InStatement } from '@libsql/client';
-import { mkdirSync } from 'node:fs';
-import path from 'node:path';
+export { openDb } from '#axion-db';
 
-export type Db = Client;
+export type DbRow = Record<string, unknown>;
+
+export interface DbStatement {
+  sql: string;
+  args: Array<string | number | null>;
+}
+
+export interface DbResult {
+  rows: DbRow[];
+  rowsAffected: number;
+  lastInsertRowid?: number | bigint;
+}
+
+export interface Db {
+  execute(statement: DbStatement): Promise<DbResult>;
+  batch(statements: DbStatement[], mode: 'write'): Promise<unknown>;
+}
 
 const SCHEMA: string[] = [
   `CREATE TABLE IF NOT EXISTS orders (
@@ -107,16 +121,8 @@ const SCHEMA: string[] = [
   `CREATE INDEX IF NOT EXISTS login_failures_email ON login_failures (email, at)`,
 ];
 
-export function openDb(url: string, authToken?: string): Db {
-  if (url.startsWith('file:') && !url.includes(':memory:')) {
-    const file = url.slice('file:'.length);
-    mkdirSync(path.dirname(path.resolve(file)), { recursive: true });
-  }
-  return createClient({ url, authToken });
-}
-
 export async function ensureSchema(db: Db): Promise<void> {
-  await db.batch(SCHEMA.map((sql) => ({ sql, args: [] }) as InStatement), 'write');
+  await db.batch(SCHEMA.map((sql) => ({ sql, args: [] })), 'write');
 }
 
 /** Takes a named lease if it is free or expired. Returns the holder token, or null if taken. */

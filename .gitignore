@@ -27,6 +27,8 @@ evm/broadcast/
 evm/artifacts/
 evm/types/
 evm/ignition/deployments/chain-31337/
+evm/ignition/deployments/chain-11155111/
+evm/ignition/parameters.sepolia.json
 
 # TypeScript and Next.js generated files
 *.tsbuildinfo

@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "imports": {
+    "#axion-db": "./src/db-node.ts"
+  },
   "exports": {
     ".": "./src/index.ts",
     "./testing": "./src/testing.ts"

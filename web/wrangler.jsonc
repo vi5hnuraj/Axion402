@@ -1,0 +1,32 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "axion402",
+  "compatibility_date": "2026-12-06",
+  "compatibility_flags": ["nodejs_compat"],
+  "main": "./cloudflare/worker.ts",
+  "observability": { "enabled": true },
+  "triggers": { "crons": ["0 3 * * *"] },
+  "vars": {
+    "CHAIN_ID": "11155111",
+    "CONFIRMATIONS": "1",
+    "ISSUER": "test",
+    "SERVICE_ENS_NAME": "axion402.eth",
+    "DEMO_AGENT_NAME": "shopper.axion402.eth"
+  },
+  "d1_databases": [{
+    "binding": "AXION_DB",
+    "database_name": "axion402-sepolia",
+    "database_id": "aba42a2c-33d6-4a2b-a7d4-aa8707adb34c"
+  }],
+  "assets": {
+    "directory": "dist/client",
+    "html_handling": "none",
+    "not_found_handling": "none",
+    "binding": "ASSETS",
+    "run_worker_first": [
+      "/*",
+      "!/_next/static/*",
+      "!/*/_next/static/*"
+    ]
+  }
+}

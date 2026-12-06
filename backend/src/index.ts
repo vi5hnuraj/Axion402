@@ -3,14 +3,14 @@ import { createRouter } from './router';
 
 export { buildContext, getContext, type AppContext, type ContextOverrides } from './context';
 export { loadConfig, type Config } from './config';
-export { openDb, ensureSchema, withLease, type Db } from './db';
+export { openDb, ensureSchema, withLease, type Db, type DbRow, type DbStatement } from './db';
 export { ViemEnsReader, normalizeName, type AgentSnapshot, type EnsReader } from './ens';
 export { ViemChain, type Chain, type EscrowOrder, type TxStatus } from './chain';
 export { OrderService, type OrderRow, type HoldWriter } from './orders';
 export { TestIssuer } from './issuer/test-issuer';
 export { LithicIssuer } from './issuer/lithic';
 export { UniswapClient } from './uniswap';
-export { EnsHoldWriter, dnsEncode, ENSV2_SET_TEXT_ABI } from './hold';
+export { EnsHoldWriter, dnsEncode, ENSV2_SET_TEXT_ABI, ensTextWriteData, selectEnsWriteData } from './hold';
 export { shopCheckout, shopReceipts, type ShopReceipt } from './shop';
 export { signUp, logIn, logOut, getSessionUser, hashPassword, verifyPassword, SESSION_TTL_MS, type Session } from './accounts';
 export type { Issuer, IssuedCard, ChargeInput, ChargeResult } from './issuer/types';

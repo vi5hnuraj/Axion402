@@ -3,12 +3,10 @@
 //
 //   tsx gates/ens-role.ts --name shopper.alice.eth
 //
-// Uses OWNER_PRIVATE_KEY to grant and OPERATOR_PRIVATE_KEY as the service. The grant call follows
-// the ENSv2 resolver's grantSetterRoles(setterCalldata, account); if the deployed resolver
-// rejects it, drop the freeze role (HOLD_ENABLED stays off) and keep everything else.
+// Uses OWNER_PRIVATE_KEY to grant and OPERATOR_PRIVATE_KEY as the service.
 import { RECORD_KEYS } from '@axion402/core';
-import { dnsEncode } from '@axion402/backend';
-import { encodeFunctionData } from 'viem';
+import { dnsEncode, ensTextWriteData, selectEnsWriteData } from '@axion402/backend';
+import { encodeFunctionData, parseAbi } from 'viem';
 import { arg, need, needKey } from '../scripts/lib/env';
 import { ENSV2_RESOLVER_ABI, ensClients, explainEnsError, resolverOf, setText } from '../scripts/lib/ens';
 
@@ -24,6 +22,7 @@ const GRANT_ABI = [
     outputs: [],
   },
 ] as const;
+const AUTHORIZE_ABI = parseAbi(['function authorizeTextRoles(bytes toName, string key, address account, bool grant) returns (bool)']);
 
 async function main() {
   const name = arg('--name');
@@ -34,24 +33,27 @@ async function main() {
   const resolver = await resolverOf(owner, name);
 
   const setterCalldata = encodeFunctionData({ abi: ENSV2_RESOLVER_ABI, functionName: 'setText', args: [dnsEncode(name), RECORD_KEYS.hold, ''] });
-  const { request } = await owner.pub.simulateContract({
-    address: resolver,
-    abi: GRANT_ABI,
-    functionName: 'grantSetterRoles',
-    args: [setterCalldata, service.account.address],
-    account: owner.account,
-  });
-  const grant = await owner.wallet.writeContract(request);
-  await owner.pub.waitForTransactionReceipt({ hash: grant });
+  const current = encodeFunctionData({ abi: AUTHORIZE_ABI, functionName: 'authorizeTextRoles', args: [dnsEncode(name), RECORD_KEYS.hold, service.account.address, true] });
+  const legacy = encodeFunctionData({ abi: GRANT_ABI, functionName: 'grantSetterRoles', args: [setterCalldata, service.account.address] });
+  const data = await selectEnsWriteData(owner.pub, owner.account.address, resolver, current, legacy);
+  const grant = await owner.wallet.sendTransaction({ to: resolver, data });
+  const receipt = await owner.pub.waitForTransactionReceipt({ hash: grant });
+  if (receipt.status !== 'success') throw new Error(`ENS role grant reverted: ${grant}`);
   console.log(`granted axion.hold to ${service.account.address}: ${grant}`);
 
-  console.log(`service writes axion.hold: ${await setText(service, name, RECORD_KEYS.hold, 'gate test')}`);
-  const other = await setText(service, name, RECORD_KEYS.cardCap, '9999').then(
-    () => 'WROTE (role is too broad!)',
-    (e) => `refused as expected (${explainEnsError(e)})`,
-  );
-  console.log(`service writes axion.card-cap: ${other}`);
-  console.log(`owner clears axion.hold: ${await setText(owner, name, RECORD_KEYS.hold, '')}`);
+  const originalHold = await owner.pub.getEnsText({ name, key: RECORD_KEYS.hold });
+  try {
+    console.log(`service writes axion.hold: ${await setText(service, name, RECORD_KEYS.hold, 'gate test')}`);
+    const canChangeCap = await ensTextWriteData(service.pub, service.account.address, resolver, name, RECORD_KEYS.cardCap, '9999')
+      .then(() => true, (error) => {
+        if (!/revert|unauthori[sz]ed|execution error/i.test(error instanceof Error ? error.message : String(error))) throw error;
+        return false;
+      });
+    if (canChangeCap) throw new Error('The service can change the cap in simulation. The granted role is too broad.');
+    console.log('service writes axion.card-cap: refused in simulation');
+  } finally {
+    console.log(`owner restores axion.hold: ${await setText(owner, name, RECORD_KEYS.hold, originalHold ?? '')}`);
+  }
 }
 
 main().catch((e) => {

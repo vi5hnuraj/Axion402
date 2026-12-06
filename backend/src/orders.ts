@@ -30,9 +30,8 @@ import {
 } from '@axion402/core';
 import { getAddress, isAddressEqual, toHex, verifyMessage, type Address, type Hex } from 'viem';
 import { randomBytes } from 'node:crypto';
-import type { Row } from '@libsql/client';
 import type { Chain } from './chain';
-import { withLease, type Db } from './db';
+import { withLease, type Db, type DbRow } from './db';
 import type { AgentSnapshot, EnsReader } from './ens';
 import type { Issuer } from './issuer/types';
 
@@ -91,8 +90,7 @@ export interface OrderServiceDeps {
   log?: (event: string, data: Record<string, unknown>) => void;
 }
 
-function toRow(r: Row): OrderRow {
-  const o = r as unknown as Record<string, unknown>;
+function toRow(o: DbRow): OrderRow {
   const num = (v: unknown) => (v === null || v === undefined ? null : Number(v));
   const str = (v: unknown) => (v === null || v === undefined ? null : String(v));
   return {

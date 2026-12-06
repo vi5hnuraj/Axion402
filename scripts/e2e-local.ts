@@ -172,7 +172,28 @@ async function run() {
     ens.update(AGENT, { status: 'active' });
   }
 
-  // 5. The issuer fails three times: the order is refunded on-chain.
+  // 5. The owner lowers the cap after quote: the order is refunded before card issuance.
+  {
+    const before = await balanceOf(agent.address);
+    const { order: o } = await client.createOrder({ amount_usd: '5.00', product: 'card' }, crypto.randomUUID());
+    ens.update(AGENT, { cardCap: '4.00' });
+    try {
+      const payment = await payer.pay(o.order_id, o.payment!);
+      await payer.waitFor(payment);
+      let v = await client.confirm(o.order_id, payment);
+      for (let i = 0; i < 40 && v.phase === 'paid'; i++) {
+        await new Promise((r) => setTimeout(r, 250));
+        v = await client.confirm(o.order_id);
+      }
+      check('updated ENS cap blocks the paid order', v.decision?.rule === 'card_cap' && v.decision.decision === 'blocked');
+      check('updated cap triggers a refund before card issuance', v.phase === 'refunded' && !v.card && !v.tx.settle && Boolean(v.tx.refund));
+      check('agent recovered the full payment after the cap changed', (await balanceOf(agent.address)) === before);
+    } finally {
+      ens.update(AGENT, { cardCap: '20' });
+    }
+  }
+
+  // 6. The issuer fails three times: the order is refunded on-chain.
   {
     issuerDown = true;
     const before = await balanceOf(agent.address);
@@ -182,7 +203,7 @@ async function run() {
     issuerDown = false;
   }
 
-  // 6. The server disappears after payment: the agent takes its money back after 30 minutes.
+  // 7. The server disappears after payment: the agent takes its money back after 30 minutes.
   {
     const before = await balanceOf(agent.address);
     const { order: o } = await client.createOrder({ amount_usd: '3.00', product: 'card' }, crypto.randomUUID());
