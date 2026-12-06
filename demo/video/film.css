@@ -81,3 +81,6 @@ code, .mast, .footer, .tag, .source, .record { font-family: ui-monospace, monosp
 .receipt-strips img + img { border-top: 2px solid #6d5d88; }
 #refund .transfer { gap: 52px; }
 #refund .transfer div { padding: 16px 25px; }
+#uniswap .funding-flow { margin: 0; }
+#uniswap .funding-flow span { padding: 16px 27px; }
+#uniswap .captured { max-width: 1510px; }

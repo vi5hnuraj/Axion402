@@ -1,5 +1,5 @@
 AXION402 / ENS PRIZE DEMO / LITHIC SANDBOX
-Picture cut  2:38 · 16:9 · Sepolia testnet
+Picture cut  2:54 · 16:9 · Sepolia testnet
 
 Read only the VO lines. Record one take per numbered section, or leave a short pause between sections in a single WAV.
 Pronounce Axion402 “AX-ee-on four-oh-two,” Lithic “LITH-ik,” ENS “E N S,” and Sepolia “seh-POH-lee-uh.”
@@ -41,7 +41,11 @@ VO  “The old quote still lets the agent pay into escrow. Axion reads ENS again
 SHOW  Hold the Refunded row and empty card column. Animate the transfer back to the original payer, then hold the complete Sepolia refund transaction hash.
 VO  “The escrow sends the full half U S D C back to the wallet that paid. You can verify the transfer on Sepolia. The owner changed the outcome while that order was still open.”
 
-10  02:19–02:38  THE AUDIT TRAIL
+10  02:19–02:35  UNISWAP FUNDS AN EMPTY WALLET
+SHOW  Reveal Sepolia ETH, exactly 0.50 USDC, then Lithic sandbox. Hold the full Uniswap swap hash and reveal the approved receipt for funding.axion402.eth.
+VO  “We also ran the checkout from a test wallet holding zero U S D C. Uniswap swapped Sepolia E T H for exactly half a U S D C. The order cleared escrow, and Lithic approved checkout.”
+
+11  02:35–02:54  THE AUDIT TRAIL
 SHOW  Cut through the signed-in Orders, Decisions, and Approvals pages, then pan the public audit trail. Keep the live dashboard URL and no-key verification command visible. Hold the final frame for two seconds.
 VO  “The account dashboard brings orders, decisions, and approvals together. The public audit trail shows both outcomes and links to the transactions. Open the dashboard or run the verifier in the repo. That’s Axion four-oh-two.”
 
