@@ -2,11 +2,12 @@
 //   tsx scripts/e2e.ts            approved order + checkout, over-cap refusal, second payment rejected
 //   tsx scripts/e2e.ts --pause    also: owner pauses in ENS (refusal), and pause between quote and payment (refund).
 //   tsx scripts/e2e.ts --lower-cap  also: a paid quote is refunded after the owner lowers the ENS card cap.
+//   tsx scripts/e2e.ts --resume-checkout <key>  continue an existing SDK purchase without paying twice.
 //                                 Needs OWNER_PRIVATE_KEY and SEPOLIA_RPC_URL in .env.local.
 import { AxionError, RECORD_KEYS, parseUsd, type PaymentInstructions } from '@axion402/core';
 import { buy, checkout, openAgent } from '@axion402/sdk';
 import type { Hex } from 'viem';
-import { has, need, needKey } from './lib/env';
+import { arg, has, need, needKey } from './lib/env';
 import { ensClients, setText } from './lib/ens';
 
 const results: Array<{ name: string; ok: boolean; detail: string }> = [];
@@ -15,6 +16,18 @@ const check = (name: string, ok: boolean, detail = '') => {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  (${detail})` : ''}`);
 };
 const tx = (h: string | null) => (h ? `https://sepolia.etherscan.io/tx/${h}` : '-');
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function retryChainRead<T>(read: () => Promise<T>): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await read();
+    } catch (error) {
+      if (!(error instanceof AxionError) || !['ens_unavailable', 'chain_unavailable'].includes(error.code) || attempt >= 4) throw error;
+      await wait(6000);
+    }
+  }
+}
 
 async function verifyLoweredCap(a: Awaited<ReturnType<typeof openAgent>>, merchant: string) {
   const owner = ensClients(need('SEPOLIA_RPC_URL'), needKey('OWNER_PRIVATE_KEY'));
@@ -39,10 +52,10 @@ async function verifyLoweredCap(a: Awaited<ReturnType<typeof openAgent>>, mercha
     await a.payer.waitFor(payment);
     console.log(`      pay ${tx(payment)}`);
 
-    let result = await a.client.confirm(order.order_id, payment);
+    let result = await retryChainRead(() => a.client.confirm(order.order_id, payment));
     for (let i = 0; i < 40 && (result.phase === 'awaiting_payment' || result.phase === 'paid'); i++) {
-      await new Promise((resolve) => setTimeout(resolve, 6000));
-      result = await a.client.getOrder(order.order_id);
+      await wait(6000);
+      result = await retryChainRead(() => a.client.getOrder(order.order_id));
     }
 
     check('new ENS cap blocks the quoted order', result.decision?.rule === 'card_cap' && result.decision.decision === 'blocked',
@@ -60,17 +73,20 @@ async function main() {
   const log = (m: string) => console.log(`      · ${m}`);
   const merchant = new URL(a.apiUrl).host;
   const checkoutUrl = new URL('/api/shop/checkout', a.apiUrl).toString();
-  const budget = await a.client.budget();
+  const budget = await retryChainRead(() => a.client.budget());
   console.log(`agent ${a.config.agent} (${a.account.address}) via ${a.apiUrl}; caps ${budget.card_cap_usd}/${budget.daily_cap_usd}, block ${budget.block_number}\n`);
 
   // 1. Approved order for the $0.50 sticker pack, paid and checked out.
   const t0 = Date.now();
-  const { order } = await buy(a, { amountUsd: '0.50', merchant, sku: 'sticker-pack' }, log);
+  const resumeKey = arg('--resume-checkout');
+  const { order } = resumeKey
+    ? await retryChainRead(() => buy(a, { resumeKey }, log))
+    : await buy(a, { amountUsd: '0.50', merchant, sku: 'sticker-pack' }, log);
   check('order reaches ready', order.phase === 'ready', `${((Date.now() - t0) / 1000).toFixed(0)}s`);
   console.log(`      pay ${tx(order.tx.pay)}\n      settle ${tx(order.tx.settle)}`);
-  const first = await checkout(a.client, { orderId: order.order_id, checkoutUrl, sku: 'sticker-pack' });
+  const first = await retryChainRead(() => checkout(a.client, { orderId: order.order_id, checkoutUrl, sku: 'sticker-pack' }));
   check('checkout approved', first.approved, first.reason);
-  const second = await checkout(a.client, { orderId: order.order_id, checkoutUrl, sku: 'sticker-pack' });
+  const second = await retryChainRead(() => checkout(a.client, { orderId: order.order_id, checkoutUrl, sku: 'sticker-pack' }));
   check('same card declined the second time', !second.approved, second.reason);
 
   // 2. The escrow refuses a second payment of the same order (simulated; costs no gas).
