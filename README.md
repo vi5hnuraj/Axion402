@@ -94,7 +94,9 @@ The service's own name holds `axion.api` (the API URL) and `axion.escrow` (the c
 
 ## Accounts on the website
 
-People can sign up on the site with a username, an email and a password (entered twice). Login is the email and password; there is no email verification or one-time code, because this is a hackathon project. Agents never use these accounts: an agent proves itself with a wallet signature, and agent pages are public reads of public ENS records.
+People can sign up with a username, email, and password, then sign in with their email and password. The agent API uses wallet signatures, and public agent pages read the agent’s ENS records.
+
+The signed-in dashboard has Overview, Agents, Orders, Approvals, and Decisions pages. Create an agent with its ENS name in the Agents page, then use the generated one-time setup command to link the agent wallet with `axion onboard`. The dashboard shows the wallet and order activity after linking. The owner writes the authoritative spending rules in ENS. The public dashboard and the Sepolia proof verifier are available without signing in.
 
 - Users and sessions live in the same database as orders (`users`, `sessions` and `login_failures` tables). Usernames are unique ignoring case, and so are emails.
 - Passwords are stored as salted scrypt hashes, never in clear.
@@ -232,7 +234,7 @@ The [recording script](demo/voiceover.txt) follows the Sepolia flow.
 |---|---|---|
 | Production card authorization | Enforce merchant identity at the issuer and verify approvals, partial charges, reversals, and single-use behavior against that card program. The ENS host rule currently stays within Axion402’s order and SDK checkout flow. | `backend/src/issuer/`, with sandbox and end-to-end checks |
 | Approval and issuance reliability | Extend reconciliation coverage for issuer timeouts, pay and refund transaction replacement, and outages during ENS reads. Instrument retries and alert when a paid order remains unresolved. | `backend/src/orders.ts`, `backend/src/chain.ts`, Worker reconciliation |
-| Owner onboarding | Add an owner-signed flow for linking the agent’s ENS name, writing spending records, and previewing the effective policy before sending the update. | `web/app/agents/`, `scripts/ens-setup.ts`, ENS integration |
+| Owner onboarding | Extend the existing wallet setup flow with a preview of the effective ENS policy and an owner-signed record update directly from the dashboard. | `web/app/dashboard/agents/`, `scripts/ens-setup.ts`, ENS integration |
 | Shared budgets | Decide whether related agents need a single team spending pool, then reserve spend atomically across the group. Today a parent sets a ceiling for each agent. | `core/src/policy.ts`, `backend/src/orders.ts`, and the database |
 
 ## Prize notes
