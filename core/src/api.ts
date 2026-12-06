@@ -46,6 +46,36 @@ export const ShopCheckoutBody = z.object({
 });
 export type ShopCheckoutBody = z.infer<typeof ShopCheckoutBody>;
 
+// Accounts for the website: a username, an email and a password.
+const email = z.string().trim().toLowerCase().pipe(z.email('Enter a valid email address').max(254, 'Email is too long'));
+
+export const SignupBody = z
+  .object({
+    username: z
+      .string()
+      .trim()
+      .regex(/^[A-Za-z0-9_]{3,24}$/, 'Use 3 to 24 letters, numbers or underscores'),
+    email,
+    password: z.string().min(8, 'Use at least 8 characters').max(200, 'Use at most 200 characters'),
+    confirm_password: z.string(),
+  })
+  .refine((b) => b.password === b.confirm_password, { path: ['confirm_password'], message: 'Passwords do not match' });
+export type SignupBody = z.infer<typeof SignupBody>;
+
+export const LoginBody = z.object({
+  email,
+  password: z.string().min(1, 'Enter your password').max(200),
+});
+export type LoginBody = z.infer<typeof LoginBody>;
+
+/** A signed-up user as the website sees them. Never carries the password or its hash. */
+export interface UserView {
+  id: string;
+  username: string;
+  email: string;
+  created_at: number;
+}
+
 // ---- Responses ----
 
 export interface PaymentInstructions {

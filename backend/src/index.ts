@@ -12,6 +12,7 @@ export { LithicIssuer } from './issuer/lithic';
 export { UniswapClient } from './uniswap';
 export { EnsHoldWriter, dnsEncode, ENSV2_SET_TEXT_ABI } from './hold';
 export { shopCheckout, shopReceipts, type ShopReceipt } from './shop';
+export { signUp, logIn, logOut, getSessionUser, hashPassword, verifyPassword, SESSION_TTL_MS, type Session } from './accounts';
 export type { Issuer, IssuedCard, ChargeInput, ChargeResult } from './issuer/types';
 export { createRouter } from './router';
 export { json, errorResponse, parseJson } from './http';
