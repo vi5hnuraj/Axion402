@@ -27,10 +27,10 @@ export default function RootLayout({
                 Axion<span className="text-brand">402</span>
               </p>
               <nav className="flex flex-wrap gap-6 text-sm muted">
-                <Link href="/#how" className="hover:text-white">How it works</Link>
-                <Link href="/agents" className="hover:text-white">Agents</Link>
-                <Link href="/demo-store" className="hover:text-white">Demo shop</Link>
-                <a href={REPO_URL} className="hover:text-white" target="_blank" rel="noreferrer">GitHub</a>
+                <Link href="/#how" className="hover:text-[var(--fg)]">How it works</Link>
+                <Link href="/agents" className="hover:text-[var(--fg)]">Agents</Link>
+                <Link href="/demo-store" className="hover:text-[var(--fg)]">Demo shop</Link>
+                <a href={REPO_URL} className="hover:text-[var(--fg)]" target="_blank" rel="noreferrer">GitHub</a>
               </nav>
             </div>
             <p className="mt-6 max-w-3xl text-xs leading-relaxed muted">

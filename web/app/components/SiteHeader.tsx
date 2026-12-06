@@ -15,10 +15,10 @@ export default async function SiteHeader() {
           <span className="mt-1 block font-mono text-[0.65rem] text-[var(--muted)]">Cards for agents.</span>
         </Link>
         <nav className="order-3 flex w-full items-center gap-6 text-sm text-zinc-300 md:order-none md:w-auto md:flex-1">
-          <Link href="/#how" className="hover:text-white">How it works</Link>
-          <Link href="/agents" className="hover:text-white">Agents</Link>
-          <Link href="/demo-store" className="hover:text-white">Demo shop</Link>
-          <a href={REPO_URL} className="hover:text-white" target="_blank" rel="noreferrer">GitHub</a>
+          <Link href="/#how" className="hover:text-[var(--fg)]">How it works</Link>
+          <Link href="/agents" className="hover:text-[var(--fg)]">Agents</Link>
+          <Link href="/demo-store" className="hover:text-[var(--fg)]">Demo shop</Link>
+          <a href={REPO_URL} className="hover:text-[var(--fg)]" target="_blank" rel="noreferrer">GitHub</a>
         </nav>
         <div className="ml-auto flex items-center gap-3 md:ml-0">
           <span className="rounded-full border border-amber-700/60 bg-amber-950/40 px-3 py-1 text-xs text-amber-200">
@@ -28,13 +28,13 @@ export default async function SiteHeader() {
           {user ? (
             <>
               <span className="hidden text-sm text-zinc-300 sm:inline">
-                Signed in as <span className="font-medium text-white">{user.username}</span>
+                Signed in as <span className="font-medium text-[var(--fg)]">{user.username}</span>
               </span>
               <LogoutButton />
             </>
           ) : (
             <>
-              <Link href="/login" className="px-1 text-sm text-zinc-300 no-underline hover:text-white">Log in</Link>
+              <Link href="/login" className="px-1 text-sm text-zinc-300 no-underline hover:text-[var(--fg)]">Log in</Link>
               <Link href="/signup" className="btn btn-light !px-4 !py-1.5 !text-sm">Sign up</Link>
             </>
           )}

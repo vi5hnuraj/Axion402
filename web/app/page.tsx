@@ -65,7 +65,7 @@ export default async function Home() {
       a: (
         <>
           Give the agent a wallet and an ENS name (see <Link className="link" href="/agents">setting up an agent</Link>), then run{' '}
-          <code className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-xs text-zinc-200">
+          <code className="rounded bg-[#efeaf8] px-1.5 py-0.5 font-mono text-xs text-[#3b2f77]">
             claude mcp add axion402 -- npx tsx ./sdk/src/cli.ts mcp
           </code>
           .
@@ -80,14 +80,14 @@ export default async function Home() {
       <section className="mx-auto w-full max-w-[88rem] px-3 pt-3 sm:px-6 sm:pt-6">
         <div className="hero-bg grain flex min-h-[40rem] flex-col items-center justify-between rounded-[1.75rem] px-6 pb-10 pt-20 text-center sm:rounded-[2.25rem] lg:min-h-[44rem]">
           <div className="flex flex-col items-center">
-            <p className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-1.5 text-xs text-white/90 backdrop-blur">
-              <span className="h-1.5 w-1.5 rounded-full bg-fuchsia-300" />
+            <p className="inline-flex items-center gap-2 rounded-full border border-[#cfc6f0] bg-white/60 px-4 py-1.5 text-xs text-[#3b2f77] backdrop-blur">
+              <span className="h-1.5 w-1.5 rounded-full bg-violet-400" />
               Built for ETHGlobal Agentic Markets · Sepolia testnet
             </p>
-            <h1 className="display mt-8 max-w-4xl text-4xl text-white [text-shadow:0_2px_24px_rgba(20,8,50,0.35)] sm:text-5xl lg:text-[4rem]">
+            <h1 className="display mt-8 max-w-4xl text-4xl text-[#1b1535] sm:text-5xl lg:text-[4rem]">
               Give your agent a card, <em>not your wallet.</em>
             </h1>
-            <p className="mt-6 max-w-2xl text-base leading-relaxed text-white/85 sm:text-lg">
+            <p className="mt-6 max-w-2xl text-base leading-relaxed text-[#3f3860] sm:text-lg">
               Axion402 turns crypto into a test card for one purchase. The owner’s budget lives in ENS, and the USDC waits in escrow until
               the card exists.
             </p>
@@ -102,17 +102,17 @@ export default async function Home() {
               </Link>
             </div>
             {d.demoAgent && (
-              <Link href={`/agents/${encodeURIComponent(d.demoAgent)}`} className="mt-5 text-sm text-white/80 underline decoration-white/40 underline-offset-4 hover:text-white">
+              <Link href={`/agents/${encodeURIComponent(d.demoAgent)}`} className="mt-5 text-sm text-[#4a3f86] underline decoration-[#4a3f86]/40 underline-offset-4 hover:text-[#1b1535]">
                 See {d.demoAgent} live →
               </Link>
             )}
-            <p className="mt-6 max-w-xl text-xs leading-relaxed text-amber-100/90">
+            <p className="mt-6 max-w-xl text-xs leading-relaxed text-[#7a4a0d]">
               Test cards only. Cards come from {issuerLabel(d.issuer)} and cannot be spent at real merchants.
             </p>
           </div>
           <div className="mt-16 w-full">
-            <p className="text-[0.7rem] uppercase tracking-[0.18em] text-white/60">Built with</p>
-            <ul className="mt-4 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-lg font-semibold tracking-tight text-white/55 sm:gap-x-12 sm:text-xl">
+            <p className="text-[0.7rem] uppercase tracking-[0.18em] text-[#6a6290]">Built with</p>
+            <ul className="mt-4 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-lg font-semibold tracking-tight text-[#1b1535]/45 sm:gap-x-12 sm:text-xl">
               {BUILT_WITH.map((name) => (
                 <li key={name}>{name}</li>
               ))}
@@ -137,7 +137,7 @@ export default async function Home() {
           </div>
           <div className="min-w-0">
             <div className="grain g-fuchsia rounded-3xl p-6 sm:p-10">
-              <div className="mx-auto max-w-md rounded-2xl bg-white p-4 text-[#170f2c] shadow-2xl shadow-black/30">
+              <div className="mx-auto max-w-md rounded-2xl bg-white p-4 text-[#170f2c] shadow-2xl shadow-[#3b2278]/25">
                 <div className="flex items-center justify-between gap-3 rounded-xl border border-[#e6e0f2] px-3 py-2.5 text-sm">
                   <span>
                     Buy the $12 field notebook
@@ -154,7 +154,7 @@ export default async function Home() {
                     ['Rules', 'card cap $20 · daily cap $50', true],
                     ['Quote', '12.00 USDC · valid 5 min', true],
                     ['Escrow', 'waiting for the payment', false],
-                    ['Card', 'single use, exact amount', false],
+                    ['Card', 'test card, exact amount', false],
                   ].map(([name, note, done]) => (
                     <li key={String(name)} className="flex items-center justify-between gap-3 py-2">
                       <span>
@@ -203,7 +203,7 @@ export default async function Home() {
         <ol className="mt-12 grid gap-px overflow-hidden rounded-3xl border border-[var(--line)] bg-[var(--line)] sm:grid-cols-2 lg:grid-cols-5">
           {STEPS.map(([title, body], i) => (
             <li key={title} className="bg-[var(--bg)] p-6">
-              <span className="font-mono text-sm text-violet-300">{String(i + 1).padStart(2, '0')}</span>
+              <span className="font-mono text-sm text-violet-600">{String(i + 1).padStart(2, '0')}</span>
               <h3 className="mt-6 text-xl font-medium">{title}</h3>
               <p className="mt-2 text-sm leading-relaxed muted">{body}</p>
             </li>
@@ -278,7 +278,7 @@ export default async function Home() {
 
       {/* Call to action */}
       <section className="mx-auto w-full max-w-6xl px-6 pb-4">
-        <div className="hero-bg grain rounded-[2rem] px-6 py-20 text-center text-white sm:py-24">
+        <div className="hero-bg grain rounded-[2rem] px-6 py-20 text-center text-[#1b1535] sm:py-24">
           <h2 className="display mx-auto max-w-3xl text-4xl sm:text-5xl">
             Give your agent a budget <em>you control.</em>
           </h2>

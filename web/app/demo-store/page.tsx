@@ -57,10 +57,10 @@ export default async function DemoStore() {
             </div>
           </dl>
           <p className="mt-4 text-sm muted">From the CLI:</p>
-          <pre className="mt-2 overflow-x-auto rounded-lg bg-black/40 p-3 text-xs"><code>{`npm run axion -- buy 12 --merchant ${host} --sku field-notebook
+          <pre className="mt-2 overflow-x-auto rounded-lg bg-[#f1eefb] p-3 text-xs"><code>{`npm run axion -- buy 12 --merchant ${host} --sku field-notebook
 npm run axion -- checkout <order-id> ${checkoutUrl} field-notebook`}</code></pre>
           <p className="mt-4 text-sm muted">Or ask Claude Code, with the MCP server added:</p>
-          <pre className="mt-2 overflow-x-auto whitespace-pre-wrap rounded-lg bg-black/40 p-3 text-xs"><code>{`Buy the field notebook from ${host}.`}</code></pre>
+          <pre className="mt-2 overflow-x-auto whitespace-pre-wrap rounded-lg bg-[#f1eefb] p-3 text-xs"><code>{`Buy the field notebook from ${host}.`}</code></pre>
         </div>
 
         <div className="panel min-w-0 p-5">
