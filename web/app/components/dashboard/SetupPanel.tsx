@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import CopyButton from '@/app/components/dashboard/CopyButton';
 import Icon from '@/app/components/dashboard/Icon';
-import { ensAgentCommand, type AgentState, type SetupStep } from '@/app/lib/agent-state';
+import { ensAgentCommand, setupOneLiner, type AgentState, type SetupStep } from '@/app/lib/agent-state';
 import { ENS_APP_URL, REPO_URL } from '@/app/lib/format';
 
 interface StatusResponse {
@@ -26,11 +26,11 @@ export interface SetupPanelProps {
   showWallet?: boolean;
 }
 
-function oneLiner(code: string, origin: string): string {
-  return `Set up this Axion402 agent: git clone ${REPO_URL} && cd Axion402 && npm install && npm run axion -- onboard --claim ${code} --url ${origin}`;
+function minutesLeft(expiresAt: number | null): number | null {
+  return expiresAt === null ? null : Math.ceil((expiresAt - Date.now()) / 60_000);
 }
 
-/** Live setup progress for one agent: the command to give it, then each step ticking off by itself. */
+/** Live setup progress for one agent: the one-liner to give it, then each step ticking off by itself. */
 export default function SetupPanel({ agentId, ensName, code: initialCode = null, refreshOnChange = false, showWallet = true }: SetupPanelProps) {
   const router = useRouter();
   const [code, setCode] = useState<string | null>(initialCode);
@@ -58,8 +58,7 @@ export default function SetupPanel({ agentId, ensName, code: initialCode = null,
 
   useEffect(() => {
     void load();
-    const ready = status?.state === 'ready';
-    const id = setInterval(load, ready ? 20_000 : 3_000);
+    const id = setInterval(load, status?.state === 'ready' ? 20_000 : 3_000);
     return () => clearInterval(id);
   }, [load, status?.state]);
 
@@ -70,6 +69,7 @@ export default function SetupPanel({ agentId, ensName, code: initialCode = null,
       const body = (await res.json()) as { claim_code?: string; error?: { message?: string } };
       if (!res.ok || !body.claim_code) throw new Error(body.error?.message ?? 'Could not make a new code');
       setCode(body.claim_code);
+      void load();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not make a new code');
     } finally {
@@ -77,58 +77,64 @@ export default function SetupPanel({ agentId, ensName, code: initialCode = null,
     }
   }
 
-  const connected = Boolean(status?.agent.address);
-  const current = status?.steps.findIndex((s) => !s.done) ?? 0;
   const agent = status?.agent;
+  const connected = Boolean(agent?.address);
+  const current = status ? status.steps.findIndex((s) => !s.done) : -1;
+  const left = minutesLeft(agent?.claim_expires_at ?? null);
+  const expired = !connected && left !== null && left <= 0;
+  const command = code && origin ? setupOneLiner(code, origin, REPO_URL) : null;
+  const rulesDone = status?.steps.find((s) => s.key === 'rules')?.done ?? false;
+  const ensCommand = agent ? ensAgentCommand(ensName, agent.address, agent.card_cap_usd ?? '20', agent.daily_cap_usd ?? '50', agent.approve_above_usd) : '';
+  const heading = status?.state === 'ready' ? 'Active — buying within its ENS limits' : status?.state === 'paused' ? 'Paused in ENS' : 'Live setup progress';
 
   return (
     <div className="space-y-5">
       {!connected && (
         <div>
-          <p className="text-sm font-medium">Give this to your agent</p>
-          <p className="mt-1 text-xs text-[var(--muted)]">
-            Paste it into Claude Code (or any agent with a terminal). The code works once and expires in 30 minutes.
+          <p className="text-[13px] leading-relaxed text-[#4e4868]">
+            Send this one-liner to your agent (Claude Code, or any agent with a terminal). The setup code works once and expires 30 minutes after it is made.
           </p>
-          {code && origin ? (
-            <div className="mt-3 rounded-lg border border-[var(--line)] bg-[#f6f4fd] p-3">
-              <p className="break-all font-mono text-[0.78rem] leading-relaxed text-[#2c2450]">{oneLiner(code, origin)}</p>
-              <div className="mt-2.5 flex justify-end">
-                <CopyButton value={oneLiner(code, origin)} label="Copy command" />
+          {command && !expired ? (
+            <div className="d-code relative mt-3 p-3.5 pr-20">
+              <pre className="whitespace-pre-wrap font-mono [overflow-wrap:anywhere] text-[12.5px] leading-relaxed text-[#1b1535]">{command}</pre>
+              <div className="absolute right-2.5 top-2.5">
+                <CopyButton value={command} />
               </div>
             </div>
           ) : (
-            <div className="mt-3 flex items-center justify-between gap-3 rounded-lg border border-dashed border-[var(--line)] p-3">
-              <p className="text-xs text-[var(--muted)]">The setup code is only shown when it is made.</p>
-              <button type="button" className="btn btn-ghost !px-3 !py-1.5 !text-xs" onClick={renew} disabled={renewing}>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed border-[#e1dbf0] p-3.5">
+              <p className="text-[12.5px] text-[#6a6483]">{expired ? 'This setup code has expired.' : 'The setup code is only shown once, when it is made.'}</p>
+              <button type="button" className="d-btn-ghost" onClick={renew} disabled={renewing}>
                 {renewing ? 'Making…' : 'Make a new setup code'}
               </button>
             </div>
           )}
+          {command && !expired && left !== null && <p className="mt-2 font-mono text-[11px] text-[#7d7797]">Expires in {left} min · single use</p>}
         </div>
       )}
 
-      <div className="rounded-lg border border-[var(--line)] p-4">
-        <p className="eyebrow mb-3 !text-[0.65rem]">Live setup progress</p>
-        {!status && !error && <p className="text-sm text-[var(--muted)]">Checking…</p>}
-        {error && <p className="text-sm text-red-700">{error}</p>}
-        <ol className="space-y-3.5">
+      <div className="rounded-lg border border-[#e7e2f3] bg-[#ffffff] p-4">
+        <p className="d-label mb-4 !text-[10.5px]">{heading}</p>
+        {!status && !error && <p className="text-[13px] text-[#6a6483]">Checking…</p>}
+        {error && <p className="mb-3 text-[13px] text-[#dc2626]">{error}</p>}
+        <ol className="space-y-4">
           {status?.steps.map((s, i) => {
             const isCurrent = i === current;
             return (
               <li key={s.key} className="flex gap-3">
                 <span
-                  className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full text-[0.65rem] font-semibold ${
-                    s.done ? 'bg-green-600 text-white' : isCurrent ? 'bg-brand text-white ring-4 ring-brand/15' : 'bg-zinc-100 text-zinc-400'
-                  }`}
-                >
-                  {s.done ? <Icon name="check" className="h-3 w-3" /> : i + 1}
-                </span>
+                  className={`mt-[6px] h-2 w-2 shrink-0 rounded-full ${s.done ? 'bg-[#16a34a]' : isCurrent ? 'd-glow d-pulse bg-[#ca8a04]' : 'bg-[#ddd6f0]'}`}
+                  aria-hidden="true"
+                />
                 <div className="min-w-0">
-                  <p className={`text-sm ${s.done ? 'text-green-800' : isCurrent ? 'font-medium' : 'text-[var(--muted)]'}`}>
+                  <p className={`text-[13px] ${s.done ? 'text-[#15803d]' : isCurrent ? 'font-semibold text-[#a16207]' : 'text-[#8d87a8]'}`}>
+                    {s.done && <span aria-hidden="true">✓ </span>}
                     {s.title}
-                    {isCurrent && !s.done && <span className="ml-2 inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-brand align-middle" />}
+                    <span className="sr-only">{s.done ? ' (done)' : isCurrent ? ' (in progress)' : ' (waiting)'}</span>
                   </p>
-                  <p className="mt-0.5 break-words text-xs text-[var(--muted)]">{s.detail}</p>
+                  <p className={`mt-0.5 break-words text-[12px] leading-relaxed ${s.done || isCurrent ? 'text-[#6a6483]' : 'text-[#a8a2c0]'} ${s.key === 'wallet' && s.done ? 'font-mono' : ''}`}>
+                    {s.detail}
+                  </p>
                 </div>
               </li>
             );
@@ -136,36 +142,34 @@ export default function SetupPanel({ agentId, ensName, code: initialCode = null,
         </ol>
       </div>
 
-      {showWallet && connected && agent && (
+      {showWallet && connected && agent?.address && (
         <div>
-          <p className="text-sm font-medium">Agent wallet</p>
-          <div className="mt-2 flex items-center gap-2 rounded-lg border border-[var(--line)] bg-[#f6f4fd] p-3">
-            <p className="min-w-0 flex-1 break-all font-mono text-[0.78rem]">{agent.address}</p>
-            <CopyButton value={agent.address!} />
+          <p className="d-label !text-[10.5px]">Wallet address</p>
+          <div className="d-code mt-2 flex items-center gap-3 p-3">
+            <p className="min-w-0 flex-1 break-all text-[12.5px] text-[#1b1535]">{agent.address}</p>
+            <CopyButton value={agent.address} />
           </div>
-          <p className="mt-1.5 text-xs text-[var(--muted)]">
-            Send Sepolia USDC here for purchases, and a little Sepolia ETH for gas. The funded step ticks off when the chain shows it.
+          <p className="mt-2 text-[12px] leading-relaxed text-[#7d7797]">
+            Send Sepolia USDC here for cards, and a little Sepolia ETH for gas. The stepper flips to <span className="text-[#3a3453]">Funded</span> by itself once the chain shows the deposit.
           </p>
         </div>
       )}
 
-      {status && connected && !status.steps.find((s) => s.key === 'rules')?.done && agent && (
+      {status && connected && !rulesDone && agent && (
         <div>
-          <p className="text-sm font-medium">Save the rules in ENS</p>
-          <p className="mt-1 text-xs text-[var(--muted)]">
-            Only the owner of {ensName} can do this. Run it from the project with the owner’s key in .env.local, or set the same records in the ENS app.
+          <p className="d-label !text-[10.5px]">Save the rules in ENS</p>
+          <p className="mt-2 text-[12px] leading-relaxed text-[#6a6483]">
+            Only the owner of <span className="font-mono text-[#3a3453]">{ensName}</span> can sign this. Run it from the project with the owner’s key in .env.local, or set the same records in the ENS app.
           </p>
-          <div className="mt-2 rounded-lg border border-[var(--line)] bg-[#f6f4fd] p-3">
-            <p className="break-all font-mono text-[0.78rem] leading-relaxed">
-              {ensAgentCommand(ensName, agent.address, agent.card_cap_usd ?? '20', agent.daily_cap_usd ?? '50', agent.approve_above_usd)}
-            </p>
-            <div className="mt-2.5 flex items-center justify-between gap-2">
-              <a className="link text-xs" href={`${ENS_APP_URL}/${ensName}`} target="_blank" rel="noreferrer">
-                Open {ensName} in the ENS app
-              </a>
-              <CopyButton value={ensAgentCommand(ensName, agent.address, agent.card_cap_usd ?? '20', agent.daily_cap_usd ?? '50', agent.approve_above_usd)} />
+          <div className="d-code relative mt-2 p-3.5 pr-20">
+            <p className="text-[12.5px] [overflow-wrap:anywhere]">{ensCommand}</p>
+            <div className="absolute right-2.5 top-2.5">
+              <CopyButton value={ensCommand} />
             </div>
           </div>
+          <a className="mt-2 inline-flex items-center gap-1 font-mono text-[11.5px] text-[#6a49d8] no-underline hover:text-[#4c2fb8]" href={`${ENS_APP_URL}/${ensName}`} target="_blank" rel="noreferrer">
+            Open {ensName} in the ENS app <Icon name="external" className="h-3 w-3" />
+          </a>
         </div>
       )}
     </div>

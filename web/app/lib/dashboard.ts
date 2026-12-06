@@ -1,5 +1,6 @@
 import { AxionError, type BudgetView, type OrderView, type UserView } from '@axion402/core';
 import { getSessionUser, walletBalances, type AppContext, type OwnedAgent, type WalletBalances } from '@axion402/backend';
+import { timeAgo } from '@/app/lib/format';
 import { SESSION_COOKIE, readCookie } from '@/app/lib/session';
 import type { AgentDecision } from '@/app/lib/types';
 import type { AgentState, DayPoint, SetupStep } from '@/app/lib/agent-state';
@@ -63,35 +64,49 @@ export async function agentStatus(ctx: AppContext, agent: OwnedAgent): Promise<A
 
   const state: AgentState = !connected ? 'waiting' : !rulesOk ? 'needs_rules' : paused ? 'paused' : !funded ? 'needs_funds' : 'ready';
 
+  const held = (b: WalletBalances) => `${trim(b.usdc)} USDC · ${trim(b.eth, 4)} ETH`;
   const steps: SetupStep[] = [
     {
-      key: 'connected',
-      title: connected ? 'Agent connected' : 'Waiting for the agent',
-      detail: connected ? `Wallet ${agent.address}` : 'Run the setup command on the agent’s machine. This page updates by itself.',
+      key: 'handshake',
+      title: connected ? 'Handshake complete' : 'Waiting for the agent’s handshake',
+      detail: connected
+        ? `The agent redeemed its setup code${agent.claimed_at ? ` ${timeAgo(agent.claimed_at)}` : ''}.`
+        : 'Paste the one-liner into the agent. This list updates by itself.',
+      done: connected,
+    },
+    {
+      key: 'wallet',
+      title: 'Agent wallet created',
+      detail: connected ? `${agent.address}` : 'The agent makes its own wallet and signs the setup code with it. The key never leaves its machine.',
       done: connected,
     },
     {
       key: 'rules',
       title: 'Rules saved in ENS',
       detail: rulesOk
-        ? `${agent.ens_name} points at the wallet. Card cap $${budget!.card_cap_usd}, daily cap $${budget!.daily_cap_usd}.`
+        ? `${agent.ens_name} points at the wallet · $${budget!.card_cap_usd} a card · $${budget!.daily_cap_usd} a day.`
         : connected
-          ? (rulesProblem ?? 'Write the address and limits on the ENS name.')
-          : 'After the agent connects, write its address and limits on its ENS name.',
+          ? (rulesProblem ?? 'Write the wallet address and limits on the ENS name.')
+          : 'Once the wallet exists, write its address and limits on the agent’s ENS name.',
       done: rulesOk,
     },
     {
       key: 'funded',
-      title: 'Wallet funded',
+      title: funded ? 'Funded' : 'Awaiting deposit',
       detail: funded
-        ? `${trim(balances!.usdc)} USDC · ${trim(balances!.eth, 4)} ETH`
-        : 'Send Sepolia USDC to the agent wallet, plus a little Sepolia ETH for gas.',
+        ? held(balances!)
+        : `Send Sepolia USDC to the agent wallet, plus a little Sepolia ETH for gas.${balances ? ` Now ${held(balances)}.` : ''}`,
       done: funded,
     },
     {
-      key: 'ready',
-      title: 'Ready to buy',
-      detail: state === 'ready' ? 'The agent can buy test cards within its limits.' : paused ? 'Paused in ENS.' : 'Finishes when the steps above are done.',
+      key: 'active',
+      title: 'Active',
+      detail:
+        state === 'ready'
+          ? 'Buying test cards within its ENS limits.'
+          : paused
+            ? 'Paused in ENS. New orders are refused until the status is active again.'
+            : 'Turns on when the steps above are done.',
       done: state === 'ready',
     },
   ];
@@ -137,12 +152,15 @@ export function spendByDay(orders: OrderView[], now: number, days = 14): DayPoin
   const first = start.getTime() - (days - 1) * DAY;
   const points: DayPoint[] = Array.from({ length: days }, (_, i) => {
     const d = new Date(first + i * DAY);
-    return { day: `${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, usd: 0 };
+    return { day: `${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, ts: d.getTime(), usd: 0, cards: 0 };
   });
   for (const o of orders) {
     if (o.phase !== 'ready' || o.created_at < first) continue;
     const i = Math.floor((o.created_at - first) / DAY);
-    if (i >= 0 && i < days) points[i]!.usd += Number(o.amount_usd);
+    if (i >= 0 && i < days) {
+      points[i]!.usd += Number(o.amount_usd);
+      points[i]!.cards += 1;
+    }
   }
   return points;
 }
@@ -183,3 +201,95 @@ export function overview(orders: OrderView[], now: number): Overview {
 export function usd(n: number): string {
   return `$${n.toFixed(2)}`;
 }
+
+/** The phase to show: a paid order whose refund is already on chain reads as refunding. */
+export function shownPhase(o: OrderView): string {
+  return o.phase === 'paid' && o.tx.refund ? 'refund_pending' : o.phase;
+}
+
+export type Outcome = 'delivered' | 'in_flight' | 'refunded' | 'failed';
+
+export function outcomeOf(phase: string): Outcome {
+  if (phase === 'ready') return 'delivered';
+  if (phase === 'refunded' || phase === 'refund_pending') return 'refunded';
+  if (isInFlight(phase)) return 'in_flight';
+  return 'failed';
+}
+
+export interface Analytics {
+  days: number;
+  orders: number;
+  spend: number;
+  delivered: number;
+  avgCard: number | null;
+  successRate: number | null;
+  attempted: number;
+  decisions: number;
+  refused: number;
+  byAgent: { name: string; usd: number; cards: number }[];
+  byShop: { host: string; usd: number; cards: number }[];
+  outcomes: Record<Outcome, number>;
+  refusalsByRule: { rule: string; count: number }[];
+  points: DayPoint[];
+}
+
+/** Spend and outcomes for the account over the last `days` days. */
+export function analytics(orders: OrderView[], decisions: AccountDecision[], now: number, days: number): Analytics {
+  const from = now - days * DAY;
+  const inRange = orders.filter((o) => o.created_at > from);
+  const delivered = inRange.filter((o) => o.phase === 'ready');
+  const spend = delivered.reduce((s, o) => s + Number(o.amount_usd), 0);
+  const attempted = inRange.filter((o) => SETTLED_ATTEMPT.has(o.phase));
+
+  const group = (key: (o: OrderView) => string) => {
+    const totals = new Map<string, { usd: number; cards: number }>();
+    for (const o of delivered) {
+      const k = key(o);
+      const t = totals.get(k) ?? { usd: 0, cards: 0 };
+      t.usd += Number(o.amount_usd);
+      t.cards += 1;
+      totals.set(k, t);
+    }
+    return [...totals.entries()].sort((a, b) => b[1].usd - a[1].usd).slice(0, 8);
+  };
+
+  const outcomes: Record<Outcome, number> = { delivered: 0, in_flight: 0, refunded: 0, failed: 0 };
+  for (const o of inRange) outcomes[outcomeOf(shownPhase(o))] += 1;
+
+  const recent = decisions.filter((d) => d.created_at > from);
+  const refused = recent.filter((d) => d.decision !== 'approved');
+  const byRule = new Map<string, number>();
+  for (const d of refused) byRule.set(d.rule, (byRule.get(d.rule) ?? 0) + 1);
+
+  return {
+    days,
+    orders: inRange.length,
+    spend,
+    delivered: delivered.length,
+    avgCard: delivered.length ? spend / delivered.length : null,
+    successRate: attempted.length ? attempted.filter((o) => o.phase === 'ready').length / attempted.length : null,
+    attempted: attempted.length,
+    decisions: recent.length,
+    refused: refused.length,
+    byAgent: group((o) => o.agent).map(([name, t]) => ({ name, ...t })),
+    byShop: group((o) => o.merchant ?? 'No shop named').map(([host, t]) => ({ host, ...t })),
+    outcomes,
+    refusalsByRule: [...byRule.entries()].map(([rule, count]) => ({ rule, count })).sort((a, b) => b.count - a.count),
+    points: spendByDay(orders, now, days),
+  };
+}
+
+/** Plain words for the ENS rule behind a decision. */
+export const RULE_LABEL: Record<string, string> = {
+  ok: 'Within limits',
+  policy_missing: 'No rules in ENS',
+  policy_corrupt: 'Rules unreadable',
+  parent_paused: 'Parent name paused',
+  agent_paused: 'Agent paused',
+  agent_on_hold: 'Agent on hold',
+  amount_out_of_bounds: 'Amount out of range',
+  card_cap: 'Over the per-card cap',
+  daily_cap: 'Over the daily cap',
+  merchant_not_allowed: 'Shop not allowed',
+  approval_required: 'Needs approval',
+};
