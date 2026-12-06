@@ -70,7 +70,7 @@ code, .mast, .footer, .tag, .source, .record { font-family: ui-monospace, monosp
 .browser-frame figcaption { background: #2b2041; color: #e2d5ff; padding: 15px 24px; font: 28px ui-monospace, monospace; }
 .viewfinder { position: relative; overflow: hidden; aspect-ratio: 1.68; background: #130f1d; }
 .viewfinder img { display: block; width: 100%; height: auto; transform-origin: 50% 25%; }
-.dashboard-transition .dashboard-page { position: absolute; inset: 0; }
+.dashboard-stack img + img { position: absolute; inset: 0; }
 .tx-card { display: grid; gap: 11px; padding: 20px 28px; border: 2px solid #766298; background: #231b33; }
 .tx-card span { font: 28px ui-monospace, monospace; color: #c3a8ff; letter-spacing: .04em; }
 .tx-card code { font-size: 28px; color: #f3eff9; white-space: nowrap; }

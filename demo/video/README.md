@@ -1,6 +1,6 @@
 # Axion402 ENS prize picture cut
 
-This is the editable 2:38, 16:9 picture cut. Ten shots use the real Lithic demo landing page, agent directory, budget and policy dashboard, shop, and order history. The cut includes full Sepolia transaction IDs and stays silent for the narrator’s recording. The [voiceover and shot list](../voiceover.txt) contains every line to record.
+This is the editable 2:38, 16:9 picture cut. It shows the real landing page, signed-in Overview, Agents, Orders, Decisions and Approvals, the public ENS dashboard, and the Lithic demo shop. The one-cent cap shot is a capture from the original Sepolia run. The cut includes full Sepolia transaction IDs and stays silent for the narrator’s recording. The [voiceover and shot list](../voiceover.txt) contains every line to record.
 
 ## Open the timeline
 

@@ -14,8 +14,8 @@ SHOW  Slide the live landing page into frame. Let the navigation and the Lithic 
 VO  “This is Axion four-oh-two. Agents pay into crypto escrow to fund a test card. Owners set the rules in ENS. This demo uses Sepolia test U S D C and Lithic sandbox cards.”
 
 03  00:24–00:40  THE DASHBOARD
-SHOW  Move from Agents to the live shopper dashboard. Hold on the wallet, 24-hour spend, remaining budget, and approval threshold.
-VO  “Open the agent dashboard and you can see which wallet signs its requests, how much it has spent, what it can still spend, and whether an order needs approval.”
+SHOW  Move from the signed-in Overview to Agents, then to the public shopper dashboard. Hold on the wallet, 24-hour spend, remaining budget, and approval threshold.
+VO  “The account dashboard shows spend and linked agents. Open the shopper’s public page to see its signing wallet, how much it has left to spend, and when orders need approval.”
 
 04  00:40–00:55  ENS RULES
 SHOW  Focus the real rules table on shopper.axion402.eth. Highlight the $2.00 per-card cap. Show the daily limit, allowed hosts, and parent records. End on the service name.
@@ -42,8 +42,8 @@ SHOW  Hold the Refunded row and empty card column. Animate the transfer back to 
 VO  “The escrow sends the full half U S D C back to the wallet that paid. You can verify the transfer on Sepolia. The owner changed the outcome while that order was still open.”
 
 10  02:19–02:38  THE AUDIT TRAIL
-SHOW  Pan through the actual dashboard to Orders and Decisions. Keep the results, live dashboard URL, and no-key verification command visible. Hold the final frame for two seconds.
-VO  “Here are the two orders, the rule that blocked the second one, and the links to both transactions. Open the live dashboard or run the verifier in the repo. That’s Axion four-oh-two.”
+SHOW  Cut through the signed-in Orders, Decisions, and Approvals pages, then pan the public audit trail. Keep the live dashboard URL and no-key verification command visible. Hold the final frame for two seconds.
+VO  “The account dashboard brings orders, decisions, and approvals together. The public audit trail shows both outcomes and links to the transactions. Open the dashboard or run the verifier in the repo. That’s Axion four-oh-two.”
 
 Recording handoff
 Keep breaths and pauses natural. Give each take a short clean lead-in and tail. Leave background music out of the recording.

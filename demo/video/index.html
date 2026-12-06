@@ -30,8 +30,12 @@
   <section id="dashboard" class="clip slate" data-start="24" data-duration="16" data-track-index="0">
     <div class="showcase">
       <div class="showcase-copy" data-reveal><p class="tag">AGENT DASHBOARD</p><h2>See what the agent can spend.</h2><p>Wallet · 24-hour budget · approval status</p></div>
-      <figure class="browser-frame" data-reveal="0.25"><figcaption>Agents / shopper.axion402.eth</figcaption>
-        <div class="viewfinder dashboard-transition"><img class="directory-page" src="assets/directory.jpg" alt="The Axion402 agents directory"><img class="dashboard-page" data-camera src="assets/dashboard.jpg" alt="The agent wallet, budget and ENS policy on the dashboard"></div>
+      <figure class="browser-frame" data-reveal="0.25"><figcaption>Overview / Agents / ENS</figcaption>
+        <div class="viewfinder dashboard-stack">
+          <img src="assets/account-overview.jpg" alt="The signed-in account overview with spend, linked agents and order activity">
+          <img class="management-page" src="assets/account-agents.jpg" alt="The private agents page with the linked Lithic shopper">
+          <img class="dashboard-page" data-camera src="assets/dashboard.jpg" alt="The agent wallet, budget and ENS policy on the public dashboard">
+        </div>
       </figure>
     </div>
   </section>
@@ -70,7 +74,7 @@
   <section id="owner" class="clip slate" data-start="87" data-duration="17" data-track-index="0">
     <div class="showcase">
       <div class="showcase-copy" data-reveal><p class="tag">ORDER B / QUOTE OPEN</p><h2>The owner lowers the cap.</h2><div class="change" data-reveal="3"><span>$2.00</span><i aria-hidden="true">→</i><strong>$0.01</strong></div></div>
-      <figure class="browser-frame" data-reveal="4"><figcaption>Live dashboard / axion.card-cap</figcaption><div class="viewfinder"><img data-camera src="assets/cap-lowered.jpg" alt="The live dashboard while the active ENS cap is one cent"></div></figure>
+      <figure class="browser-frame" data-reveal="4"><figcaption>Recorded cap change / axion.card-cap</figcaption><div class="viewfinder"><img data-camera src="assets/cap-lowered.jpg" alt="The live dashboard while the active ENS cap is one cent"></div></figure>
     </div>
     <div class="tx-card" data-reveal="8"><span>CONFIRMED ENS WRITE TX</span><code>0xe6d173a036b4fd121587282598d0a8e998a7694e23c7cd2bef1ddf88221d9aa0</code></div>
   </section>
@@ -96,7 +100,14 @@
   <section id="close" class="clip slate" data-start="139" data-duration="19" data-track-index="0">
     <div class="showcase final-showcase">
       <div class="showcase-copy" data-reveal><p class="tag">BOTH OUTCOMES</p><h2>One rule changed the outcome.</h2><p><span class="positive">$0.50 approved</span> · <span class="accent">$0.50 refunded</span></p></div>
-      <figure class="browser-frame" data-reveal="0.3"><figcaption>Live dashboard / Orders and Decisions</figcaption><div class="viewfinder dashboard-pan"><img src="assets/dashboard-full.jpg" alt="The full dashboard includes ENS rules, the approved checkout order, the refunded order and the decisions"></div></figure>
+      <figure class="browser-frame" data-reveal="0.3"><figcaption>Orders / Decisions / Approvals</figcaption>
+        <div class="viewfinder dashboard-stack dashboard-pan">
+          <img src="assets/account-orders.jpg" alt="The signed-in dashboard shows both orders">
+          <img class="decisions-page" src="assets/account-decisions.jpg" alt="The signed-in decision history includes the cap refusal">
+          <img class="approvals-page" src="assets/account-approvals.jpg" alt="The account approvals queue">
+          <img class="audit-page" src="assets/dashboard-full.jpg" alt="The public dashboard links the checkout, refund and ENS decisions">
+        </div>
+      </figure>
     </div>
     <div class="links" data-reveal="7">
       <p>axion402-lithic.ajnasnb.workers.dev/agents/shopper.axion402.eth</p>
@@ -121,10 +132,16 @@
     const start = Number(image.closest('.clip').dataset.start);
     timeline.fromTo(image, { scale: 1 }, { scale: 1.12, duration: 7, ease: 'power1.inOut' }, start + 2);
   }
-  timeline.fromTo('.dashboard-transition .dashboard-page', { opacity: 0, xPercent: 6 },
-    { opacity: 1, xPercent: 0, duration: 0.85, ease: 'power2.inOut' }, 28);
-  timeline.fromTo('.dashboard-pan img', { yPercent: -21 },
-    { yPercent: -52, duration: 6, ease: 'power2.inOut' }, 141);
+  const pageTurns = [
+    ['.management-page', 28], ['.dashboard-page', 32], ['.decisions-page', 142],
+    ['.approvals-page', 145], ['.audit-page', 148],
+  ];
+  for (const [page, at] of pageTurns) {
+    timeline.fromTo(page, { opacity: 0, xPercent: 6 },
+      { opacity: 1, xPercent: 0, duration: 0.72, ease: 'power2.inOut' }, at);
+  }
+  timeline.fromTo('.audit-page', { yPercent: -30 },
+    { yPercent: -52, duration: 6, ease: 'power2.inOut' }, 148);
   timeline.fromTo('.rail > div', { scaleX: 0 }, { scaleX: 1, duration: 158, ease: 'none' }, 0);
   window.__timelines = window.__timelines || {};
   window.__timelines['axion-film'] = timeline;
