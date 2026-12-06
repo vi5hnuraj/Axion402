@@ -14,6 +14,7 @@ import {
   claimAgent,
   createAgent,
   createRouter,
+  createVoucherProvider,
   loadConfig,
   MockVoucherProvider,
   openDb,
@@ -126,7 +127,10 @@ async function run() {
     closeCard: (t) => real.closeCard(t),
     simulateCharge: (c) => real.simulateCharge(c),
   };
-  const realVoucher = new MockVoucherProvider();
+  const realVoucher =
+    process.env.E2E_VOUCHER === 'tremendous'
+      ? createVoucherProvider({ ...loadConfig(), VOUCHER_PROVIDER: 'tremendous' })
+      : new MockVoucherProvider();
   let voucherDown = false;
   const vouchers: VoucherProvider = {
     name: realVoucher.name,
