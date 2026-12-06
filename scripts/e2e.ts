@@ -2,6 +2,7 @@
 //   tsx scripts/e2e.ts            approved order + checkout, over-cap refusal, second payment rejected
 //   tsx scripts/e2e.ts --pause    also: owner pauses in ENS (refusal), and pause between quote and payment (refund).
 //   tsx scripts/e2e.ts --lower-cap  also: a paid quote is refunded after the owner lowers the ENS card cap.
+//   tsx scripts/e2e.ts --expect-issuer lithic-sandbox  verify the deployed issuer before payment and at checkout.
 //   tsx scripts/e2e.ts --resume-checkout <key>  continue an existing SDK purchase without paying twice.
 //                                 Needs OWNER_PRIVATE_KEY and SEPOLIA_RPC_URL in .env.local.
 import { AxionError, RECORD_KEYS, parseUsd, type PaymentInstructions } from '@axion402/core';
@@ -44,6 +45,7 @@ async function verifyLoweredCap(a: Awaited<ReturnType<typeof openAgent>>, mercha
   const { order } = await a.client.createOrder({ amount_usd: '0.50', product: 'card', merchant, sku: 'sticker-pack' }, crypto.randomUUID());
   if (!order.payment) throw new Error('The refund demo needs a payable quote before lowering the cap');
   await a.payer.checkQuote(order.payment, amount);
+  console.log(`      refund order ${order.order_id}`);
 
   try {
     const capWrite = await setText(owner, name, key, '0.01');
@@ -73,6 +75,15 @@ async function main() {
   const log = (m: string) => console.log(`      · ${m}`);
   const merchant = new URL(a.apiUrl).host;
   const checkoutUrl = new URL('/api/shop/checkout', a.apiUrl).toString();
+  const expectedIssuer = arg('--expect-issuer');
+  if (expectedIssuer) {
+    const response = await fetch(new URL('/v1/health', a.apiUrl), { signal: AbortSignal.timeout(15_000) });
+    const health = (await response.json()) as { issuer?: string };
+    if (!response.ok || health.issuer !== expectedIssuer) {
+      throw new Error(`Expected ${expectedIssuer} on the Worker; received ${health.issuer ?? `HTTP ${response.status}`}`);
+    }
+    check('Worker is configured for the expected issuer', true, expectedIssuer);
+  }
   const budget = await retryChainRead(() => a.client.budget());
   console.log(`agent ${a.config.agent} (${a.account.address}) via ${a.apiUrl}; caps ${budget.card_cap_usd}/${budget.daily_cap_usd}, block ${budget.block_number}\n`);
 
@@ -83,9 +94,14 @@ async function main() {
     ? await retryChainRead(() => buy(a, { resumeKey }, log))
     : await buy(a, { amountUsd: '0.50', merchant, sku: 'sticker-pack' }, log);
   check('order reaches ready', order.phase === 'ready', `${((Date.now() - t0) / 1000).toFixed(0)}s`);
-  console.log(`      pay ${tx(order.tx.pay)}\n      settle ${tx(order.tx.settle)}`);
+  console.log(`      checkout order ${order.order_id}\n      pay ${tx(order.tx.pay)}\n      settle ${tx(order.tx.settle)}`);
   const first = await retryChainRead(() => checkout(a.client, { orderId: order.order_id, checkoutUrl, sku: 'sticker-pack' }));
   check('checkout approved', first.approved, first.reason);
+  if (expectedIssuer) {
+    check('checkout and card show the expected sandbox issuer',
+      first.issuer === expectedIssuer && first.test_mode && order.card?.issuer === expectedIssuer && order.card.test_mode,
+      `${first.issuer}; card ending ${order.card?.last4 ?? 'unknown'}`);
+  }
   const second = await retryChainRead(() => checkout(a.client, { orderId: order.order_id, checkoutUrl, sku: 'sticker-pack' }));
   check('same card declined the second time', !second.approved, second.reason);
 

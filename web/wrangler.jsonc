@@ -18,6 +18,24 @@
     "database_name": "axion402-sepolia",
     "database_id": "aba42a2c-33d6-4a2b-a7d4-aa8707adb34c"
   }],
+  "env": {
+    "lithic": {
+      "name": "axion402-lithic",
+      "triggers": { "crons": ["0 3 * * *"] },
+      "vars": {
+        "CHAIN_ID": "11155111",
+        "CONFIRMATIONS": "1",
+        "ISSUER": "lithic",
+        "SERVICE_ENS_NAME": "axion402.eth",
+        "DEMO_AGENT_NAME": "shopper.axion402.eth"
+      },
+      "d1_databases": [{
+        "binding": "AXION_DB",
+        "database_name": "axion402-lithic-sepolia",
+        "database_id": "3bab74a1-aa96-45d2-975b-ab6b7adecd3b"
+      }]
+    }
+  },
   "assets": {
     "directory": "dist/client",
     "html_handling": "none",

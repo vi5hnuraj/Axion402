@@ -1,10 +1,11 @@
 import { strict as assert } from 'node:assert';
 import { dnsEncode, ENSV2_SET_TEXT_ABI } from '@axion402/backend';
 import { escrowAbi, RECORD_KEYS } from '@axion402/core';
-import { createPublicClient, decodeFunctionData, fallback, http, namehash, parseAbi, parseEventLogs } from 'viem';
+import { createPublicClient, decodeFunctionData, fallback, http, isHex, namehash, parseAbi, parseEventLogs } from 'viem';
 import { sepolia } from 'viem/chains';
+import lithicProof from '../demo/lithic-proof.json';
 
-const demo = {
+const originalDemo = {
   agent: 'shopper.axion402.eth',
   payer: '0x3063786d74cC5f851Fb05faFA2418aAC08820818',
   escrow: '0xeea9b25BCa81Bc1ac4a7e2Fa7e605c4A22826E14',
@@ -16,6 +17,8 @@ const demo = {
   refund: '0x24afb50c05e1239af886398688282fa9824e2024f0107ab232df5aa757371e3e',
   capRestored: '0x356ccbaa938b7f0fa07d6764cd26f4c538db6471b87eeee3dc8fad0499f9171c',
 } as const;
+const useLithicProof = process.argv.includes('--lithic');
+const demo = useLithicProof ? { ...originalDemo, ...lithicProof } : originalDemo;
 
 const rpc = createPublicClient({
   chain: sepolia,
@@ -29,6 +32,7 @@ const erc20 = parseAbi(['event Transfer(address indexed from, address indexed to
 async function main() {
   const [checkoutPayment, settlement, capChange, refundPayment, refund, capRestored] = await Promise.all(
     [demo.checkoutPayment, demo.settlement, demo.capChange, demo.refundPayment, demo.refund, demo.capRestored].map(async (hash) => {
+      assert.ok(isHex(hash) && hash.length === 66, `Invalid transaction hash: ${hash}`);
       const receipt = await rpc.getTransactionReceipt({ hash });
       assert.equal(receipt.status, 'success', `${hash} did not succeed`);
       return receipt;
@@ -48,13 +52,17 @@ async function main() {
   assert.equal(settled.args.orderId, checkout.args.orderId);
   assert.equal(refunded.args.orderId, blocked.args.orderId);
   assert.notEqual(checkout.args.orderId, blocked.args.orderId);
+  if (useLithicProof) {
+    assert.equal(checkout.args.orderId, lithicProof.checkoutOrder);
+    assert.equal(blocked.args.orderId, lithicProof.refundOrder);
+  }
   for (const { args } of [checkout, settled, blocked, refunded]) assert.equal(args.amount, demo.amount);
   assert.equal(refunded.args.payer, blocked.args.payer);
   assert.equal(refunded.args.byPayer, false, 'Expected the service to initiate the refund');
 
   const [lowered, restored, resolver, token] = await Promise.all([
-    rpc.getTransaction({ hash: demo.capChange }),
-    rpc.getTransaction({ hash: demo.capRestored }),
+    rpc.getTransaction({ hash: capChange.transactionHash }),
+    rpc.getTransaction({ hash: capRestored.transactionHash }),
     rpc.getEnsResolver({ name: demo.agent, blockNumber: capChange.blockNumber }),
     rpc.readContract({ address: demo.escrow, abi: escrowAbi, functionName: 'usdc' }),
   ]);
