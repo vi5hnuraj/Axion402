@@ -35,8 +35,6 @@ export default function RootLayout({
             </div>
             <p className="mt-6 max-w-3xl text-xs leading-relaxed muted">
               Built during ETHGlobal Agentic Markets. Cards are sandbox test cards and cannot be spent at real merchants.
-              The idea of an agent paying crypto for a single-use card comes from Cards402; this is a separate,
-              from-scratch implementation.
             </p>
           </div>
         </footer>

@@ -222,7 +222,6 @@ The [recording script](demo/voiceover.txt) follows the Sepolia flow.
 
 ## Credits
 
-- The idea of an agent paying crypto for a single-use card comes from **Cards402**. This is a from-scratch implementation: no Cards402 code is used, and none of its supply chain is. We re-implemented general ideas from it: order phases, first-failing-rule policy checks, guarded state changes, idempotency keys and a resumable purchase.
 - Built during ETHGlobal Agentic Markets by the Axion402 team. Code was written with Claude Code (Anthropic) as a coding assistant, under the team's direction and review.
 
 MIT licence.
