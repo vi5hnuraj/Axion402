@@ -73,6 +73,15 @@ async function setup(opts: { records?: RawRecords; issuer?: (db: ReturnType<type
 }
 
 describe('orders', () => {
+  it('lists voucher entries as unavailable and refuses to quote them', async () => {
+    const t = await setup();
+    const catalog = await t.handle(new Request('http://test.local/v1/catalog'));
+    expect((await catalog.json()).vouchers).toContainEqual(expect.objectContaining({ available: false }));
+    const order = await t.call('POST', '/v1/orders', { amount_usd: '12.00', product: 'voucher' }, { key: 'no-voucher' });
+    expect(order.status).toBe(503);
+    expect(order.body).toMatchObject({ error: { code: 'not_configured' } });
+    expect((await t.call('GET', '/v1/orders')).body.orders).toHaveLength(0);
+  });
   it('creates an order and answers 402 with a payable quote', async () => {
     const t = await setup();
     const r = await t.order('12.00');
@@ -204,6 +213,21 @@ describe('orders', () => {
     r = await t.call('POST', `/v1/orders/${created.order_id}/confirm`, {});
     expect(r.body.phase).toBe('refunded');
     expect(r.body.card).toBeNull();
+  });
+
+  it('refunds a legacy voucher quote without issuing a card', async () => {
+    const t = await setup();
+    const created = (await t.order('12.00')).body as OrderView;
+    await t.db.execute({ sql: 'UPDATE orders SET product = ? WHERE id = ?', args: ['voucher', created.order_id] });
+    await t.pay(created);
+    const pending = await t.call('POST', `/v1/orders/${created.order_id}/confirm`, {});
+    expect(pending.body.error).toBe('voucher_unavailable');
+    expect(pending.body.tx.refund).toMatch(/^0x/);
+    t.chain.mine();
+    const refunded = await t.call('POST', `/v1/orders/${created.order_id}/confirm`, {});
+    expect(refunded.body.phase).toBe('refunded');
+    expect(refunded.body.card).toBeNull();
+    expect(refunded.body.tx.settle).toBeNull();
   });
 
   it.each([

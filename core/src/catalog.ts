@@ -12,7 +12,7 @@ export function findShopProduct(sku: string) {
   return SHOP_PRODUCTS.find((p) => p.sku === sku) ?? null;
 }
 
-/** Gift vouchers offered through the voucher supplier. Prices in US cents. */
+/** Illustrative gift voucher catalog. Availability depends on a fulfillment provider. */
 export const VOUCHER_CATALOG = [
   { sku: 'amazon-us-25', brand: 'Amazon', description: 'Amazon.com gift card - $25', priceCents: 2500 },
   { sku: 'amazon-us-100', brand: 'Amazon', description: 'Amazon.com gift card - $100', priceCents: 10000 },

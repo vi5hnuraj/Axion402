@@ -24,7 +24,7 @@ export interface ClientOptions {
 
 export interface CatalogView {
   cards: Array<{ sku: string; name: string; amount_usd: string }>;
-  vouchers: Array<{ sku: string; brand: string; description: string; amount_usd: string }>;
+  vouchers: Array<{ sku: string; brand: string; description: string; amount_usd: string; available?: boolean }>;
 }
 
 /** Talks to the Axion402 API. Every request is signed by the agent wallet; there are no API keys. */

@@ -42,7 +42,7 @@ const routes: Array<[string, RegExp, Handler]> = [
   ['GET', /^\/v1\/catalog$/, async () =>
     json(200, {
       cards: SHOP_PRODUCTS.map((p) => ({ sku: p.sku, name: p.name, amount_usd: formatUsd(p.priceCents) })),
-      vouchers: VOUCHER_CATALOG.map((v) => ({ sku: v.sku, brand: v.brand, description: v.description, amount_usd: formatUsd(v.priceCents) })),
+      vouchers: VOUCHER_CATALOG.map((v) => ({ sku: v.sku, brand: v.brand, description: v.description, amount_usd: formatUsd(v.priceCents), available: false })),
     })],
 
   ['POST', /^\/v1\/orders$/, async (ctx, req, _p, raw) => {

@@ -248,6 +248,7 @@ export class OrderService {
     if (!idempotencyKey || idempotencyKey.length > 255) {
       throw new AxionError('missing_idempotency_key', 'Send an Idempotency-Key header (max 255 characters)');
     }
+    if (body.product === 'voucher') throw new AxionError('not_configured', 'Voucher fulfillment is unavailable');
     const chain = this.chain();
     const amountCents = parseUsd(body.amount_usd);
     const fingerprint = bodyHash(canonicalJson(body));
@@ -483,6 +484,11 @@ export class OrderService {
       return this.view((await this.load(row.id))!);
     }
 
+    if (row.product === 'voucher') {
+      await this.transition(row.id, ['awaiting_approval'], 'rejected', { error: 'voucher_unavailable' });
+      return this.view((await this.load(row.id))!);
+    }
+
     // Approve: check the rules again, now, except the approval threshold itself.
     const spentOthers = await this.spentSince(row.agent_name, this.now() - DAY_MS, row.id);
     const decision = evaluatePolicy({
@@ -609,6 +615,10 @@ export class OrderService {
     }
 
     if (!o.card_token) {
+      if (o.product === 'voucher') {
+        await this.startRefund(o, 'voucher_unavailable');
+        return;
+      }
       // Re-check the owner's rules before money turns into a card.
       let snapshot: AgentSnapshot;
       try {
