@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getContext, listAgents } from '@axion402/backend';
 import { ApprovalRow } from '@/app/components/dashboard/AgentActions';
-import { Card, EmptyState, PageHeader } from '@/app/components/dashboard/ui';
+import { Badge, ButtonLink, Card, EmptyState, PageHeader } from '@/app/components/dashboard/ui';
 import { accountOrders } from '@/app/lib/dashboard';
 import { shortHex, timeAgo } from '@/app/lib/format';
 import { getCurrentUser } from '@/app/lib/session';
@@ -35,8 +35,8 @@ export default async function ApprovalsPage() {
       <PageHeader title="Approvals" sub="Orders above an agent’s approval limit wait here until the approver named in ENS signs." />
       {waiting.length === 0 ? (
         <Card>
-          <EmptyState title="Nothing to approve">
-            Set <span className="font-mono">Ask me to approve above</span> on an agent, and orders over that amount will wait here for a signature.
+          <EmptyState title="Nothing to approve" action={<ButtonLink href="/dashboard/agents" icon={null} variant="ghost">Go to agents</ButtonLink>}>
+            Set <span className="font-mono text-[#3a3453]">Ask me to approve above</span> on an agent, and orders over that amount wait here for a signature.
           </EmptyState>
         </Card>
       ) : (
@@ -46,21 +46,25 @@ export default async function ApprovalsPage() {
             const approver = approvers.get(o.agent) ?? null;
             return (
               <Card key={o.order_id}>
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                  <div>
-                    <p className="font-mono text-2xl font-semibold tabular-nums">${o.amount_usd}</p>
-                    <p className="mt-1 text-sm">
-                      <Link href={owned ? `/dashboard/agents/${owned.id}` : '/dashboard/agents'} className="font-medium no-underline hover:text-brand">
+                <div className="flex flex-wrap items-start justify-between gap-5">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-3">
+                      <p className="font-mono text-[26px] font-semibold tabular-nums text-[#1b1535]">${o.amount_usd}</p>
+                      <Badge tone="amber">Needs approval</Badge>
+                    </div>
+                    <p className="mt-2 text-[13.5px] text-[#3a3453]">
+                      <Link href={owned ? `/dashboard/agents/${owned.id}` : '/dashboard/agents'} className="font-medium text-[#1b1535] no-underline hover:text-[#6a49d8]">
                         {owned?.label ?? o.agent}
                       </Link>
-                      <span className="text-[var(--muted)]"> wants a card for {o.merchant ?? 'a shop'} · {timeAgo(o.created_at, now)}</span>
+                      <span className="text-[#6a6483]"> wants a card for {o.merchant ?? 'a shop'} · {timeAgo(o.created_at, now)}</span>
                     </p>
-                    <p className="mt-1 text-xs text-[var(--muted)]">
-                      Approver in ENS: <span className="font-mono">{approver ? shortHex(approver) : 'not set'}</span>. Signing happens in that wallet.
+                    <p className="mt-1.5 font-mono text-[11.5px] text-[#7d7797]">
+                      order {o.order_id.slice(2, 10)} · approver {approver ? shortHex(approver) : 'not set in ENS'}
                     </p>
                   </div>
-                  <div className="w-full max-w-sm">
+                  <div className="w-full max-w-xs">
                     <ApprovalRow orderId={o.order_id} service={ctx.service} approver={approver} />
+                    <p className="mt-2 text-[11.5px] text-[#8d87a8]">Signing happens in the approver’s browser wallet.</p>
                   </div>
                 </div>
               </Card>

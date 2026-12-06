@@ -2,18 +2,32 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { AxionError } from '@axion402/core';
 import { getAgent, getContext } from '@axion402/backend';
-import OrderStatusPill from '@/app/components/OrderStatusPill';
-import { ChangeLimits, RemoveAgent } from '@/app/components/dashboard/AgentActions';
-import CopyButton from '@/app/components/dashboard/CopyButton';
+import { ChangeLimits, RemoveAgent, TopUp } from '@/app/components/dashboard/AgentActions';
 import SetupPanel from '@/app/components/dashboard/SetupPanel';
-import { AreaChart, Card, EmptyState, PageHeader, StatCard, StatePill } from '@/app/components/dashboard/ui';
-import { agentStatus, spendByDay, trim, usd } from '@/app/lib/dashboard';
+import SpendArea from '@/app/components/dashboard/SpendArea';
+import { Card, CardLink, EmptyState, OrderBadge, PageHeader, StatCard, StatePill, Switch } from '@/app/components/dashboard/ui';
+import { RULE_LABEL, agentStatus, shownPhase, spendByDay, trim, usd } from '@/app/lib/dashboard';
 import { ENS_APP_URL, SEPOLIA_EXPLORER, shortHex, timeAgo } from '@/app/lib/format';
 import { getCurrentUser } from '@/app/lib/session';
 
 export const dynamic = 'force-dynamic';
 
 type Params = { params: Promise<{ id: string }> };
+
+function Control({ on, label, hint, value }: { on: boolean; label: string; hint: string; value: React.ReactNode }) {
+  return (
+    <li className="flex items-start gap-3 py-3">
+      <span className="mt-0.5">
+        <Switch on={on} />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="text-[13px] text-[#1b1535]">{label}</p>
+        <p className="mt-0.5 text-[11.5px] text-[#7d7797]">{hint}</p>
+      </div>
+      <p className={`shrink-0 text-right font-mono text-[12px] ${on ? 'text-[#1b1535]' : 'text-[#8d87a8]'}`}>{value}</p>
+    </li>
+  );
+}
 
 export default async function AgentDetailPage({ params }: Params) {
   const user = await getCurrentUser();
@@ -24,17 +38,15 @@ export default async function AgentDetailPage({ params }: Params) {
     if (e instanceof AxionError && e.code === 'not_found') notFound();
     throw e;
   });
-  const [status, orders, decisions] = await Promise.all([
-    agentStatus(ctx, agent),
-    ctx.orders.list(agent.ens_name, 100),
-    ctx.orders.decisions(agent.ens_name, 12),
-  ]);
+  const [status, orders, decisions] = await Promise.all([agentStatus(ctx, agent), ctx.orders.list(agent.ens_name, 100), ctx.orders.decisions(agent.ens_name, 12)]);
   const now = Date.now();
   const delivered = orders.filter((o) => o.phase === 'ready');
   const totalSpent = delivered.reduce((s, o) => s + Number(o.amount_usd), 0);
   const refused = decisions.filter((d) => d.decision !== 'approved').length;
   const settled = orders.filter((o) => ['ready', 'failed', 'refunded', 'refund_pending', 'rejected'].includes(o.phase)).length;
   const b = status.budget;
+  const bal = status.balances;
+  const usedPct = b ? Math.min(100, (Number(b.spent_24h_usd) / Math.max(Number(b.daily_cap_usd), 0.01)) * 100) : 0;
 
   return (
     <>
@@ -47,68 +59,64 @@ export default async function AgentDetailPage({ params }: Params) {
           </span>
         }
         sub={
-          <span className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs">
-            <a href={`${ENS_APP_URL}/${agent.ens_name}`} target="_blank" rel="noreferrer" className="text-[var(--muted)] hover:text-brand">
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[12px]">
+            <a href={`${ENS_APP_URL}/${agent.ens_name}`} target="_blank" rel="noreferrer" className="text-[#6a6483] no-underline hover:text-[#6a49d8]">
               {agent.ens_name}
             </a>
             {agent.address && (
-              <a href={`${SEPOLIA_EXPLORER}/address/${agent.address}`} target="_blank" rel="noreferrer" className="text-[var(--muted)] hover:text-brand">
+              <a href={`${SEPOLIA_EXPLORER}/address/${agent.address}`} target="_blank" rel="noreferrer" className="text-[#6a6483] no-underline hover:text-[#6a49d8]">
                 {shortHex(agent.address)}
               </a>
             )}
-            {status.block_number && <span>ENS read at block {status.block_number}</span>}
+            {status.block_number && <span className="text-[#8d87a8]">ENS read at block {status.block_number}</span>}
           </span>
         }
       />
 
-      <div className="grid gap-5 xl:grid-cols-[1fr_340px]">
-        <div className="min-w-0 space-y-5">
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="min-w-0 space-y-4">
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
             <StatCard label="Total spent" value={usd(totalSpent)} sub="on delivered cards" />
-            <StatCard label="Delivered" value={delivered.length} sub={settled ? `${Math.round((delivered.length / settled) * 100)}% of paid orders` : 'no paid orders yet'} />
-            <StatCard label="Refused" value={refused} sub="by the ENS rules, recent" tone={refused ? 'warn' : undefined} />
-            <StatCard
-              label="Balance"
-              value={status.balances ? `$${trim(status.balances.usdc)}` : '—'}
-              sub={status.balances ? `${trim(status.balances.eth, 4)} ETH for gas` : agent.address ? 'chain unreadable' : 'no wallet yet'}
-            />
+            <StatCard label="Delivered" value={delivered.length} sub={settled ? `${Math.round((delivered.length / settled) * 100)}% success` : 'no paid orders yet'} tone={settled && delivered.length === settled ? 'good' : undefined} />
+            <StatCard label="Refused" value={refused} sub="by ENS rules, recent" tone={refused ? 'warn' : undefined} />
+            <StatCard label="Balance" value={bal ? `$${trim(bal.usdc)}` : '—'} sub={bal ? `${trim(bal.usdc)} USDC · ${trim(bal.eth, 4)} ETH` : agent.address ? 'chain unreadable' : 'no wallet yet'} />
           </div>
 
-          <Card title="Spend · last 14 days">
-            <AreaChart points={spendByDay(orders, now)} />
+          <Card title="Spend — last 14 days">
+            <SpendArea points={spendByDay(orders, now)} height={210} />
           </Card>
 
-          <Card title="Recent orders" pad={false} action={<Link href={`/dashboard/orders?q=${encodeURIComponent(agent.ens_name)}`} className="text-xs text-[var(--muted)] no-underline hover:text-[var(--fg)]">All →</Link>}>
+          <Card title="Recent orders" pad={false} action={<CardLink href={`/dashboard/orders?q=${encodeURIComponent(agent.ens_name)}`}>View all →</CardLink>}>
             {orders.length === 0 ? (
               <EmptyState title="No orders yet">
                 {status.state === 'ready' ? 'Ask the agent to buy something, for example a $0.50 card for the demo shop.' : 'Finish the setup on the right, then the agent can buy.'}
               </EmptyState>
             ) : (
               <div className="overflow-x-auto">
-                <table className="data-table min-w-[600px]">
+                <table className="d-table min-w-[600px]">
                   <thead>
                     <tr>
                       <th>Order</th>
                       <th>Shop</th>
-                      <th className="text-right">Amount</th>
+                      <th className="num">Amount</th>
                       <th>Status</th>
-                      <th className="text-right">When</th>
+                      <th className="num">When</th>
                     </tr>
                   </thead>
                   <tbody>
                     {orders.slice(0, 10).map((o) => (
                       <tr key={o.order_id}>
                         <td>
-                          <Link href={`/dashboard/orders?order=${o.order_id}`} className="font-mono text-xs no-underline hover:text-brand">
+                          <Link href={`/dashboard/orders?order=${o.order_id}`} className="row-link font-mono text-[12.5px] text-[#3a3453] no-underline">
                             {o.order_id.slice(2, 10)}
                           </Link>
                         </td>
-                        <td className="text-[var(--muted)]">{o.merchant ?? '—'}</td>
-                        <td className="text-right font-mono tabular-nums">${o.amount_usd}</td>
+                        <td className="text-[#6a6483]">{o.merchant ?? '—'}</td>
+                        <td className="num text-[#1b1535]">${o.amount_usd}</td>
                         <td>
-                          <OrderStatusPill phase={o.phase} />
+                          <OrderBadge phase={shownPhase(o)} />
                         </td>
-                        <td className="text-right text-[var(--muted)]">{timeAgo(o.created_at, now)}</td>
+                        <td className="num text-[12.5px] text-[#6a6483]">{timeAgo(o.created_at, now)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -117,27 +125,28 @@ export default async function AgentDetailPage({ params }: Params) {
             )}
           </Card>
 
-          <Card title="Decisions" pad={false} action={<Link href="/dashboard/decisions" className="text-xs text-[var(--muted)] no-underline hover:text-[var(--fg)]">All →</Link>}>
+          <Card title="ENS decisions" pad={false} action={<CardLink href="/dashboard/audit">Audit log →</CardLink>}>
             {decisions.length === 0 ? (
               <EmptyState title="No decisions yet">Each order request is saved here with the ENS rule that decided it.</EmptyState>
             ) : (
-              <ul className="divide-y divide-[var(--line)]">
+              <ul className="divide-y divide-[#e7e2f3]">
                 {decisions.map((d) => (
-                  <li key={d.id} className="flex flex-wrap items-start justify-between gap-3 px-5 py-3 text-sm">
+                  <li key={d.id} className="flex flex-wrap items-start justify-between gap-3 px-5 py-3.5">
                     <div className="min-w-0">
-                      <p>
-                        <span className={`mr-2 rounded px-1.5 py-px text-xs font-medium ${d.decision === 'approved' ? 'bg-green-50 text-green-800' : 'bg-red-50 text-red-700'}`}>
-                          {d.decision === 'approved' ? 'Approved' : 'Refused'}
+                      <p className="flex flex-wrap items-center gap-2 text-[13px] text-[#1b1535]">
+                        <span className={`d-badge ${d.decision === 'approved' ? 't-green' : d.decision === 'pending_approval' ? 't-amber' : 't-red'}`}>
+                          <span className="d-dot" aria-hidden="true" />
+                          {d.decision === 'approved' ? 'Approved' : d.decision === 'pending_approval' ? 'Held' : 'Refused'}
                         </span>
-                        {d.amount_usd ? `$${d.amount_usd} · ` : ''}
-                        <span className="font-mono text-xs">{d.rule}</span>
+                        {d.amount_usd && <span className="font-mono">${d.amount_usd}</span>}
+                        <span className="text-[#6a6483]">{RULE_LABEL[d.rule] ?? d.rule}</span>
                       </p>
-                      <p className="mt-0.5 text-xs text-[var(--muted)]">{d.reason}</p>
+                      <p className="mt-1 text-[12px] text-[#7d7797]">{d.reason}</p>
                     </div>
-                    <p className="text-right text-xs text-[var(--muted)]">
+                    <p className="text-right font-mono text-[11.5px] text-[#7d7797]">
                       {timeAgo(d.created_at, now)}
                       {d.block_number && (
-                        <a href={`${SEPOLIA_EXPLORER}/block/${d.block_number}`} target="_blank" rel="noreferrer" className="block font-mono hover:text-brand">
+                        <a href={`${SEPOLIA_EXPLORER}/block/${d.block_number}`} target="_blank" rel="noreferrer" className="block text-[#7d7797] no-underline hover:text-[#6a49d8]">
                           block {d.block_number}
                         </a>
                       )}
@@ -149,52 +158,70 @@ export default async function AgentDetailPage({ params }: Params) {
           </Card>
         </div>
 
-        <aside className="space-y-5">
-          {status.state !== 'ready' && (
-            <Card title="Setup">
-              <SetupPanel agentId={agent.id} ensName={agent.ens_name} refreshOnChange showWallet={false} />
-            </Card>
-          )}
+        <aside className="d-card h-fit divide-y divide-[#e7e2f3]">
+          <section className="p-5">
+            <p className="d-label">Agent balance</p>
+            <p className="mt-3 font-mono text-[30px] font-semibold leading-none tabular-nums text-[#1b1535]">{bal ? `$${trim(bal.usdc)}` : '—'}</p>
+            <p className="mt-2 font-mono text-[11.5px] text-[#7d7797]">{bal ? `${trim(bal.usdc, 4)} USDC · ${trim(bal.eth, 4)} ETH` : agent.address ? 'Sepolia could not be read just now' : 'Shown once the agent connects'}</p>
+            <div className="mt-4">
+              <TopUp address={agent.address} explorer={agent.address ? `${SEPOLIA_EXPLORER}/address/${agent.address}` : null} />
+            </div>
+          </section>
 
-          <Card title="Agent wallet">
-            <p className="font-mono text-3xl font-semibold tabular-nums">{status.balances ? `$${trim(status.balances.usdc)}` : '—'}</p>
-            <p className="mt-1 text-xs text-[var(--muted)]">
-              {status.balances ? `${trim(status.balances.usdc)} USDC · ${trim(status.balances.eth, 5)} ETH on Sepolia` : 'Shown once the agent connects.'}
-            </p>
-            {agent.address && (
-              <div className="mt-4">
-                <p className="eyebrow !text-[0.65rem]">Fund this address</p>
-                <div className="mt-1.5 flex items-center gap-2">
-                  <p className="min-w-0 flex-1 break-all font-mono text-xs">{agent.address}</p>
-                  <CopyButton value={agent.address} />
-                </div>
-                <p className="mt-2 text-xs text-[var(--muted)]">USDC pays for cards. A little ETH pays gas, or swaps to USDC through the Uniswap API when the agent runs short.</p>
-              </div>
-            )}
-          </Card>
-
-          <Card title="Spending limits">
-            <dl className="divide-y divide-[var(--line)] text-sm">
-              {[
-                ['Status', b ? b.status : '—'],
-                ['Most per card', b ? `$${b.card_cap_usd}` : agent.card_cap_usd ? `$${agent.card_cap_usd} planned` : '—'],
-                ['Most per day', b ? `$${b.daily_cap_usd}` : agent.daily_cap_usd ? `$${agent.daily_cap_usd} planned` : '—'],
-                ['Left today', b ? `$${b.remaining_24h_usd}` : '—'],
-                ['Approval above', b ? (b.approve_above_usd ? `$${b.approve_above_usd}` : 'never') : agent.approve_above_usd ? `$${agent.approve_above_usd} planned` : '—'],
-                ['Allowed shops', b ? (b.merchant_hosts ? b.merchant_hosts.join(', ') : 'any') : '—'],
-              ].map(([k, v]) => (
-                <div key={k} className="flex items-baseline justify-between gap-3 py-2">
-                  <dt className="text-[var(--muted)]">{k}</dt>
-                  <dd className="text-right font-mono text-xs">{v}</dd>
-                </div>
-              ))}
-            </dl>
+          <section className="p-5">
+            <div className="flex items-center justify-between gap-3">
+              <p className="d-label">Spending controls</p>
+              <span className="d-badge t-gray">
+                <span className="d-dot" aria-hidden="true" />
+                live from ENS
+              </span>
+            </div>
+            <ul className="mt-2 divide-y divide-[#e7e2f3]">
+              <Control on={b ? b.status === 'active' : false} label="Spending on" hint="Off means paused: new orders are refused" value={b ? b.status : '—'} />
+              <Control
+                on={Boolean(b)}
+                label="Per-card limit"
+                hint="Most a single card can be"
+                value={b ? `$${b.card_cap_usd}` : agent.card_cap_usd ? `$${agent.card_cap_usd} planned` : '—'}
+              />
+              <Control
+                on={Boolean(b)}
+                label="Daily limit"
+                hint={b ? `$${b.remaining_24h_usd} left in the last 24h` : 'Total over any 24 hours'}
+                value={b ? `$${b.daily_cap_usd}` : agent.daily_cap_usd ? `$${agent.daily_cap_usd} planned` : '—'}
+              />
+              <Control
+                on={Boolean(b?.approve_above_usd ?? (!b && agent.approve_above_usd))}
+                label="Require approval above"
+                hint="Larger orders wait for the approver’s signature"
+                value={b ? (b.approve_above_usd ? `$${b.approve_above_usd}` : 'off') : agent.approve_above_usd ? `$${agent.approve_above_usd} planned` : 'off'}
+              />
+              <Control
+                on={Boolean(b?.merchant_hosts)}
+                label="Shop allowlist"
+                hint="Cards only go to these checkout hosts"
+                value={b?.merchant_hosts ? b.merchant_hosts.join(', ') : 'any shop'}
+              />
+            </ul>
             {b && (
-              <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-brand/10" role="progressbar" aria-label="Spent today against the daily cap" aria-valuenow={Number(b.spent_24h_usd)} aria-valuemax={Number(b.daily_cap_usd)}>
-                <div className="h-full rounded-full bg-brand" style={{ width: `${Math.min(100, (Number(b.spent_24h_usd) / Math.max(Number(b.daily_cap_usd), 0.01)) * 100)}%` }} />
+              <div className="mt-2">
+                <div className="flex justify-between font-mono text-[11px] text-[#7d7797]">
+                  <span>Spent 24h ${b.spent_24h_usd}</span>
+                  <span>of ${b.daily_cap_usd}</span>
+                </div>
+                <div
+                  className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[#f1edfa]"
+                  role="progressbar"
+                  aria-label="Spent in the last 24 hours against the daily limit"
+                  aria-valuenow={Number(b.spent_24h_usd)}
+                  aria-valuemin={0}
+                  aria-valuemax={Number(b.daily_cap_usd)}
+                >
+                  <div className={`h-full rounded-full ${usedPct > 85 ? 'bg-[#ea580c]' : 'bg-[#7c5ce8]'}`} style={{ width: `${usedPct}%` }} />
+                </div>
               </div>
             )}
-            <p className="mt-3 text-xs text-[var(--muted)]">{b ? 'Read live from ENS. The lower of the agent’s and its parent name’s limits applies.' : status.rules_problem ?? 'Not in ENS yet.'}</p>
+            {!b && <p className="mt-2 text-[12px] leading-relaxed text-[#6a6483]">{status.rules_problem ?? 'Not in ENS yet.'}</p>}
             <div className="mt-4">
               <ChangeLimits
                 ensName={agent.ens_name}
@@ -204,11 +231,19 @@ export default async function AgentDetailPage({ params }: Params) {
                 approveAbove={b?.approve_above_usd ?? agent.approve_above_usd}
               />
             </div>
-          </Card>
+          </section>
 
-          <div className="px-1">
+          {status.state !== 'ready' && (
+            <section className="p-5">
+              <p className="d-label mb-4">Setup</p>
+              <SetupPanel agentId={agent.id} ensName={agent.ens_name} refreshOnChange showWallet={false} />
+            </section>
+          )}
+
+          <section className="p-5">
             <RemoveAgent agentId={agent.id} label={agent.label} />
-          </div>
+            <p className="mt-2 text-[11.5px] leading-relaxed text-[#8d87a8]">Removes it from this dashboard only. Its ENS records, wallet and orders stay.</p>
+          </section>
         </aside>
       </div>
     </>

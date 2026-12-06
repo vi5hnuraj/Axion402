@@ -2,9 +2,8 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getContext, listAgents } from '@axion402/backend';
 import type { OrderView } from '@axion402/core';
-import OrderStatusPill from '@/app/components/OrderStatusPill';
-import { Card, DrawerShell, EmptyState, Field, FilterChips, PageHeader } from '@/app/components/dashboard/ui';
-import { accountOrders, isInFlight } from '@/app/lib/dashboard';
+import { Card, DrawerShell, EmptyState, Field, FilterChips, OrderBadge, PageHeader, SearchBox, type Tone } from '@/app/components/dashboard/ui';
+import { RULE_LABEL, accountOrders, isInFlight, shownPhase } from '@/app/lib/dashboard';
 import { SEPOLIA_EXPLORER, timeAgo } from '@/app/lib/format';
 import { getCurrentUser } from '@/app/lib/session';
 
@@ -12,28 +11,19 @@ export const dynamic = 'force-dynamic';
 
 type Search = { searchParams: Promise<{ status?: string; q?: string; order?: string }> };
 
-const GROUPS: Record<string, (o: OrderView) => boolean> = {
-  all: () => true,
-  in_flight: (o) => isInFlight(o.phase),
-  delivered: (o) => o.phase === 'ready',
-  refunded: (o) => o.phase === 'refunded',
-  approval: (o) => o.phase === 'awaiting_approval',
-  failed: (o) => ['failed', 'rejected', 'expired'].includes(o.phase),
-};
-
-const LABELS: Record<string, string> = {
-  all: 'All',
-  in_flight: 'In flight',
-  delivered: 'Delivered',
-  refunded: 'Refunded',
-  approval: 'Needs approval',
-  failed: 'Failed or expired',
-};
+const GROUPS: { value: string; label: string; tone?: Tone; match: (o: OrderView) => boolean }[] = [
+  { value: 'all', label: 'All', match: () => true },
+  { value: 'in_flight', label: 'In flight', tone: 'yellow', match: (o) => isInFlight(o.phase) },
+  { value: 'approval', label: 'Needs approval', tone: 'amber', match: (o) => o.phase === 'awaiting_approval' },
+  { value: 'delivered', label: 'Delivered', tone: 'green', match: (o) => o.phase === 'ready' },
+  { value: 'refunded', label: 'Refunded', tone: 'blue', match: (o) => ['refunded', 'refund_pending'].includes(shownPhase(o)) },
+  { value: 'failed', label: 'Failed', tone: 'red', match: (o) => ['failed', 'rejected', 'expired'].includes(o.phase) },
+];
 
 function TxLink({ hash }: { hash: string | null }) {
-  if (!hash) return <span className="text-[var(--muted)]">—</span>;
+  if (!hash) return <span className="text-[#8d87a8]">—</span>;
   return (
-    <a href={`${SEPOLIA_EXPLORER}/tx/${hash}`} target="_blank" rel="noreferrer" className="link font-mono text-xs">
+    <a href={`${SEPOLIA_EXPLORER}/tx/${hash}`} target="_blank" rel="noreferrer" className="font-mono text-[12px] text-[#6a49d8] no-underline hover:text-[#4c2fb8]">
       {hash.slice(0, 10)}…{hash.slice(-6)} ↗
     </a>
   );
@@ -50,52 +40,62 @@ export default async function OrdersPage({ searchParams }: Search) {
   const labelOf = (name: string) => agents.find((a) => a.ens_name === name)?.label ?? name;
 
   const needle = q.trim().toLowerCase().replace(/^0x/, '');
-  const match = GROUPS[status] ?? GROUPS.all!;
+  const group = GROUPS.find((g) => g.value === status) ?? GROUPS[0]!;
   const rows = orders.filter(
     (o) =>
-      match(o) &&
-      (!needle || [o.order_id.slice(2), o.agent, labelOf(o.agent), o.merchant ?? ''].some((v) => v.toLowerCase().includes(needle))),
+      group.match(o) &&
+      (!needle ||
+        [o.order_id.slice(2), o.agent, labelOf(o.agent), o.merchant ?? '', o.tx.pay ?? '', o.tx.settle ?? '', o.tx.refund ?? ''].some((v) => v.toLowerCase().replace(/^0x/, '').includes(needle))),
   );
   const selected = order ? orders.find((o) => o.order_id === order) : undefined;
   const keep = { status: status !== 'all' ? status : undefined, q: q || undefined };
   const closeQs = new URLSearchParams(Object.entries(keep).filter(([, v]) => v) as [string, string][]);
   const closeHref = `/dashboard/orders${closeQs.size ? `?${closeQs}` : ''}`;
   const inFlight = orders.filter((o) => isInFlight(o.phase)).length;
+  const dayAgo = now - 24 * 60 * 60 * 1000;
+  const failedToday = orders.filter((o) => ['failed', 'rejected', 'expired'].includes(o.phase) && o.updated_at > dayAgo).length;
 
   return (
     <>
-      <PageHeader title="Orders" sub={`${orders.length} total · ${inFlight} in flight`} />
+      <PageHeader title="Orders" sub={`${orders.length} total — ${inFlight} in flight, ${failedToday} failed today`} />
 
-      <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center">
-        <form method="get" className="lg:w-80" role="search">
-          {status !== 'all' && <input type="hidden" name="status" value={status} />}
-          <input name="q" defaultValue={q} className="field !py-2 !text-sm" placeholder="Search by order id, agent or shop" aria-label="Search orders" />
-        </form>
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <SearchBox placeholder="Search by order id, agent, shop or tx" label="Search orders" value={q} hidden={{ status: status !== 'all' ? status : undefined }} />
         <FilterChips
           base="/dashboard/orders"
           param="status"
-          current={status}
+          current={group.value}
           keep={{ q: q || undefined }}
-          options={Object.keys(GROUPS).map((k) => ({ value: k, label: LABELS[k]!, count: orders.filter(GROUPS[k]!).length }))}
+          options={GROUPS.map((g) => ({ value: g.value, label: g.label, tone: g.tone, count: orders.filter(g.match).length }))}
         />
       </div>
 
       <Card pad={false}>
         {rows.length === 0 ? (
-          <EmptyState title={orders.length ? 'Nothing matches' : 'No orders yet'} action={orders.length ? <Link href="/dashboard/orders" className="link text-sm">Clear filters</Link> : undefined}>
-            {orders.length ? undefined : 'Orders appear the moment one of your agents asks for a card.'}
+          <EmptyState
+            title={orders.length ? 'Nothing matches' : 'No orders yet'}
+            action={
+              orders.length ? (
+                <Link href="/dashboard/orders" className="d-btn-ghost">
+                  Clear filters
+                </Link>
+              ) : undefined
+            }
+          >
+            {orders.length ? 'No order matches that search and status.' : 'Orders appear the moment one of your agents asks for a card.'}
           </EmptyState>
         ) : (
           <div className="overflow-x-auto">
-            <table className="data-table min-w-[760px]">
+            <table className="d-table min-w-[820px]">
               <thead>
                 <tr>
                   <th>Order</th>
                   <th>Agent</th>
                   <th>Shop</th>
-                  <th className="text-right">Amount</th>
+                  <th className="num">Amount</th>
+                  <th>Card</th>
                   <th>Status</th>
-                  <th className="text-right">When</th>
+                  <th className="num">When</th>
                 </tr>
               </thead>
               <tbody>
@@ -103,23 +103,20 @@ export default async function OrdersPage({ searchParams }: Search) {
                   const qs = new URLSearchParams(closeQs);
                   qs.set('order', o.order_id);
                   return (
-                    <tr key={o.order_id} className={o.order_id === order ? 'bg-brand/5' : undefined}>
+                    <tr key={o.order_id} className={o.order_id === order ? 'bg-[#f7f5fc]' : undefined}>
                       <td>
-                        <Link href={`/dashboard/orders?${qs}`} className="font-mono text-xs no-underline hover:text-brand">
+                        <Link href={`/dashboard/orders?${qs}`} scroll={false} className="row-link font-mono text-[12.5px] text-[#3a3453] no-underline">
                           {o.order_id.slice(2, 10)}
                         </Link>
                       </td>
+                      <td className="text-[#1b1535]">{labelOf(o.agent)}</td>
+                      <td className="text-[#6a6483]">{o.merchant ?? '—'}</td>
+                      <td className="num text-[#1b1535]">${o.amount_usd}</td>
+                      <td className="font-mono text-[12px] text-[#6a6483]">{o.card ? `•••• ${o.card.last4}` : '—'}</td>
                       <td>
-                        <Link href={`/dashboard/orders?${qs}`} className="no-underline hover:text-brand">
-                          {labelOf(o.agent)}
-                        </Link>
+                        <OrderBadge phase={shownPhase(o)} />
                       </td>
-                      <td className="text-[var(--muted)]">{o.merchant ?? '—'}</td>
-                      <td className="text-right font-mono tabular-nums">${o.amount_usd}</td>
-                      <td>
-                        <OrderStatusPill phase={o.phase} />
-                      </td>
-                      <td className="text-right text-[var(--muted)]">{timeAgo(o.created_at, now)}</td>
+                      <td className="num text-[12.5px] text-[#6a6483]">{timeAgo(o.created_at, now)}</td>
                     </tr>
                   );
                 })}
@@ -130,25 +127,27 @@ export default async function OrdersPage({ searchParams }: Search) {
       </Card>
 
       {selected && (
-        <DrawerShell title={`Order ${selected.order_id.slice(2, 10)}`} closeHref={closeHref}>
-          <div className="mb-3 flex items-center gap-2">
-            <OrderStatusPill phase={selected.phase} />
-            <span className="text-xs text-[var(--muted)]">{timeAgo(selected.updated_at, now)}</span>
+        <DrawerShell title={`Order ${selected.order_id.slice(2, 10)}`} sub={`${labelOf(selected.agent)} · ${selected.agent}`} closeHref={closeHref}>
+          <div className="mb-2 flex items-center gap-3">
+            <OrderBadge phase={shownPhase(selected)} />
+            <span className="font-mono text-[11.5px] text-[#7d7797]">updated {timeAgo(selected.updated_at, now)}</span>
           </div>
-          <div className="divide-y divide-[var(--line)]">
+          <p className="font-mono text-[30px] font-semibold tabular-nums text-[#1b1535]">${selected.amount_usd}</p>
+          <div className="mt-2 divide-y divide-[#e7e2f3]">
             <Field label="Order id">
-              <span className="break-all font-mono text-xs">{selected.order_id}</span>
+              <span className="break-all font-mono text-[12px]">{selected.order_id}</span>
             </Field>
-            <Field label="Agent">
-              {labelOf(selected.agent)} <span className="font-mono text-xs text-[var(--muted)]">{selected.agent}</span>
+            <Field label="Shop">
+              {selected.merchant ?? '—'}
+              {selected.sku ? <span className="text-[#6a6483]"> · {selected.sku}</span> : null}
             </Field>
-            <Field label="Amount">
-              <span className="font-mono">${selected.amount_usd}</span>
-            </Field>
-            <Field label="Shop">{selected.merchant ?? '—'}{selected.sku ? <span className="text-[var(--muted)]"> · {selected.sku}</span> : null}</Field>
             {selected.card && (
               <Field label="Card">
-                {selected.card.brand ?? 'Test card'} ending {selected.card.last4}
+                {selected.card.brand || 'Test card'} ending <span className="font-mono">{selected.card.last4}</span>
+                <span className="text-[#6a6483]">
+                  {' '}
+                  · exp {String(selected.card.exp_month).padStart(2, '0')}/{String(selected.card.exp_year).slice(-2)} · {selected.card.test_mode ? 'test mode' : 'live'}
+                </span>
               </Field>
             )}
             <Field label="Escrow payment">
@@ -164,17 +163,17 @@ export default async function OrdersPage({ searchParams }: Search) {
             )}
             {selected.decision && (
               <Field label="ENS decision">
-                <span className="font-mono text-xs">{selected.decision.rule}</span>
-                <span className="block text-xs text-[var(--muted)]">{selected.decision.reason}</span>
+                <span className="text-[#1b1535]">{RULE_LABEL[selected.decision.rule] ?? selected.decision.rule}</span>
+                <span className="mt-0.5 block text-[12px] text-[#6a6483]">{selected.decision.reason}</span>
+                {selected.decision.block_number && <span className="mt-0.5 block font-mono text-[11.5px] text-[#7d7797]">read at block {selected.decision.block_number}</span>}
               </Field>
             )}
             {selected.error && (
               <Field label="Problem">
-                <span className="text-red-700">{selected.error}</span>
+                <span className="text-[#dc2626]">{selected.error}</span>
               </Field>
             )}
             <Field label="Created">{new Date(selected.created_at).toLocaleString()}</Field>
-            <Field label="Updated">{new Date(selected.updated_at).toLocaleString()}</Field>
           </div>
         </DrawerShell>
       )}

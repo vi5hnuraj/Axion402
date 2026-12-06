@@ -2,76 +2,144 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import type { Hex } from 'viem';
+import ApprovalButtons from '@/app/components/ApprovalButtons';
 import CopyButton from '@/app/components/dashboard/CopyButton';
 import Icon from '@/app/components/dashboard/Icon';
-import ApprovalButtons from '@/app/components/ApprovalButtons';
 import { ensAgentCommand } from '@/app/lib/agent-state';
 import { ENS_APP_URL } from '@/app/lib/format';
-import type { Hex } from 'viem';
+
+function Drawer({ title, sub, onClose, children }: { title: string; sub?: string; onClose: () => void; children: React.ReactNode }) {
+  return (
+    <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label={title}>
+      <button type="button" aria-label="Close" className="d-fade absolute inset-0 cursor-default bg-[#1b1535]/25" onClick={onClose} />
+      <div className="d-drawer relative flex h-full w-full max-w-[500px] flex-col border-l border-[#e7e2f3] bg-[#ffffff] shadow-2xl">
+        <div className="flex items-start justify-between gap-4 border-b border-[#e7e2f3] px-6 py-4">
+          <div>
+            <h2 className="text-[15px] font-semibold text-[#1b1535]">{title}</h2>
+            {sub && <p className="mt-0.5 font-mono text-[11.5px] text-[#6a6483]">{sub}</p>}
+          </div>
+          <button type="button" onClick={onClose} className="rounded-md p-1 text-[#6a6483] hover:bg-[#f1edfa] hover:text-[#1b1535]" aria-label="Close">
+            <Icon name="close" />
+          </button>
+        </div>
+        <div className="scroll-thin flex-1 space-y-5 overflow-y-auto px-6 py-5">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+function CommandBox({ command }: { command: string }) {
+  return (
+    <div className="d-code relative p-3.5 pr-20">
+      <p className="text-[12.5px] [overflow-wrap:anywhere]">{command}</p>
+      <div className="absolute right-2.5 top-2.5">
+        <CopyButton value={command} />
+      </div>
+    </div>
+  );
+}
 
 /** Opens a panel that turns new limits into the ENS update the owner signs. */
-export function ChangeLimits({ ensName, address, cardCap, dailyCap, approveAbove }: { ensName: string; address: string | null; cardCap: string; dailyCap: string; approveAbove: string | null }) {
+export function ChangeLimits({
+  ensName,
+  address,
+  cardCap,
+  dailyCap,
+  approveAbove,
+  label = 'Change limits in ENS',
+}: {
+  ensName: string;
+  address: string | null;
+  cardCap: string;
+  dailyCap: string;
+  approveAbove: string | null;
+  label?: string;
+}) {
   const [open, setOpen] = useState(false);
   const [card, setCard] = useState(cardCap);
   const [daily, setDaily] = useState(dailyCap);
   const [approve, setApprove] = useState(approveAbove ?? '');
   const command = ensAgentCommand(ensName, address, card || '0', daily || '0', approve || null);
   const pause = `npm run ens -- status ${ensName} paused`;
+  const resume = `npm run ens -- status ${ensName} active`;
   return (
     <>
-      <button type="button" className="btn btn-ghost w-full !py-2 !text-sm" onClick={() => setOpen(true)}>
-        Change limits
+      <button type="button" className="d-btn w-full" onClick={() => setOpen(true)}>
+        {label}
       </button>
       {open && (
-        <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label="Change limits">
-          <button type="button" aria-label="Close" className="absolute inset-0 bg-[#1b1535]/25" onClick={() => setOpen(false)} />
-          <div className="relative flex h-full w-full max-w-[460px] flex-col border-l border-[var(--line)] bg-white shadow-2xl">
-            <div className="flex items-center justify-between border-b border-[var(--line)] px-6 py-4">
-              <h2 className="font-semibold">Change limits</h2>
-              <button type="button" onClick={() => setOpen(false)} className="rounded-md p-1 text-[var(--muted)] hover:bg-zinc-100" aria-label="Close">
-                <Icon name="close" />
-              </button>
-            </div>
-            <div className="flex-1 space-y-4 overflow-y-auto px-6 py-5">
-              <p className="text-sm text-[var(--muted)]">
-                Limits live in {ensName}’s ENS records, so the owner signs the change. The server reads the new values on the next order, and again before a card is issued.
-              </p>
-              <div className="grid grid-cols-2 gap-3">
-                <label className="block">
-                  <span className="text-sm font-medium">Most per card</span>
-                  <input className="field mt-1.5" inputMode="decimal" value={card} onChange={(e) => setCard(e.target.value)} />
-                </label>
-                <label className="block">
-                  <span className="text-sm font-medium">Most per day</span>
-                  <input className="field mt-1.5" inputMode="decimal" value={daily} onChange={(e) => setDaily(e.target.value)} />
-                </label>
-              </div>
-              <label className="block">
-                <span className="text-sm font-medium">Ask me to approve above</span>
-                <input className="field mt-1.5" inputMode="decimal" placeholder="Optional" value={approve} onChange={(e) => setApprove(e.target.value)} />
-              </label>
-              <div className="rounded-lg border border-[var(--line)] bg-[#f6f4fd] p-3">
-                <p className="break-all font-mono text-[0.78rem] leading-relaxed">{command}</p>
-                <div className="mt-2.5 flex items-center justify-between gap-2">
-                  <a className="link text-xs" href={`${ENS_APP_URL}/${ensName}`} target="_blank" rel="noreferrer">
-                    Edit in the ENS app
-                  </a>
-                  <CopyButton value={command} />
-                </div>
-              </div>
-              <div className="rounded-lg border border-[var(--line)] p-3">
-                <p className="text-sm font-medium">Stop all spending</p>
-                <p className="mt-1 text-xs text-[var(--muted)]">Pausing in ENS blocks new orders and refunds paid ones before a card is issued.</p>
-                <div className="mt-2 flex items-center gap-2">
-                  <p className="min-w-0 flex-1 break-all font-mono text-[0.75rem]">{pause}</p>
-                  <CopyButton value={pause} />
-                </div>
-              </div>
+        <Drawer title="Change limits" sub={ensName} onClose={() => setOpen(false)}>
+          <p className="text-[13px] leading-relaxed text-[#4e4868]">
+            Limits live in {ensName}’s ENS records, so the owner signs the change. The server reads the new values on the next order, and again just before a card is issued.
+          </p>
+          <div className="grid grid-cols-2 gap-3">
+            <label className="block">
+              <span className="d-label !text-[10.5px]">Most per card (USD)</span>
+              <input className="d-input mt-2" inputMode="decimal" value={card} onChange={(e) => setCard(e.target.value)} />
+            </label>
+            <label className="block">
+              <span className="d-label !text-[10.5px]">Most per day (USD)</span>
+              <input className="d-input mt-2" inputMode="decimal" value={daily} onChange={(e) => setDaily(e.target.value)} />
+            </label>
+          </div>
+          <label className="block">
+            <span className="d-label !text-[10.5px]">Ask me to approve above (USD)</span>
+            <input className="d-input mt-2" inputMode="decimal" placeholder="Optional" value={approve} onChange={(e) => setApprove(e.target.value)} />
+          </label>
+          <div>
+            <p className="d-label mb-2 !text-[10.5px]">The owner runs</p>
+            <CommandBox command={command} />
+            <a className="mt-2 inline-flex items-center gap-1 font-mono text-[11.5px] text-[#6a49d8] no-underline hover:text-[#4c2fb8]" href={`${ENS_APP_URL}/${ensName}`} target="_blank" rel="noreferrer">
+              Or edit the records in the ENS app <Icon name="external" className="h-3 w-3" />
+            </a>
+          </div>
+          <div className="rounded-lg border border-[#ef4444]/25 bg-[#ef4444]/[0.04] p-4">
+            <p className="text-[13px] font-medium text-[#b91c1c]">Stop all spending</p>
+            <p className="mt-1 text-[12px] leading-relaxed text-[#6a6483]">Pausing in ENS refuses new orders, and refunds paid ones before a card is issued.</p>
+            <div className="mt-3 space-y-2">
+              <CommandBox command={pause} />
+              <p className="text-[12px] text-[#7d7797]">To turn it back on:</p>
+              <CommandBox command={resume} />
             </div>
           </div>
-        </div>
+        </Drawer>
       )}
     </>
+  );
+}
+
+/** Shows where to send funds. The dashboard never holds the agent's key, so funding is a plain transfer. */
+export function TopUp({ address, explorer }: { address: string | null; explorer: string | null }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div>
+      <div className="grid grid-cols-2 gap-2">
+        <button type="button" className="d-btn-ghost" onClick={() => setOpen((o) => !o)} disabled={!address} aria-expanded={open}>
+          <Icon name="wallet" className="h-3.5 w-3.5" />
+          Top up
+        </button>
+        {explorer ? (
+          <a className="d-btn-ghost" href={explorer} target="_blank" rel="noreferrer">
+            Explorer
+            <Icon name="external" className="h-3 w-3" />
+          </a>
+        ) : (
+          <button type="button" className="d-btn-ghost" disabled>
+            Explorer
+          </button>
+        )}
+      </div>
+      {open && address && (
+        <div className="d-fade mt-3 space-y-2">
+          <div className="d-code flex items-center gap-3 p-3">
+            <p className="min-w-0 flex-1 break-all text-[12px]">{address}</p>
+            <CopyButton value={address} />
+          </div>
+          <p className="text-[12px] leading-relaxed text-[#7d7797]">Send Sepolia USDC for cards and a little Sepolia ETH for gas. The balance updates once the chain shows it.</p>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -90,7 +158,7 @@ export function RemoveAgent({ agentId, label }: { agentId: string; label: string
     }
   }
   return (
-    <button type="button" onClick={remove} disabled={busy} className="text-xs text-[var(--muted)] underline-offset-2 hover:text-red-700 hover:underline">
+    <button type="button" onClick={remove} disabled={busy} className="d-btn-danger w-full">
       {busy ? 'Removing…' : 'Remove from dashboard'}
     </button>
   );

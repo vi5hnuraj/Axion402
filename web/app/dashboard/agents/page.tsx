@@ -2,8 +2,8 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getContext, listAgents } from '@axion402/backend';
 import NewAgentDrawer from '@/app/components/dashboard/NewAgentDrawer';
-import { Card, EmptyState, FilterChips, PageHeader, PrimaryLink, StatePill } from '@/app/components/dashboard/ui';
-import { accountOrders, agentStatus, trim, usd, type AgentState } from '@/app/lib/dashboard';
+import { ButtonLink, Card, EmptyState, FilterChips, PageHeader, SearchBox, STATE_TONE, StatePill } from '@/app/components/dashboard/ui';
+import { STATE_LABEL, accountOrders, agentStatus, trim, usd, type AgentState } from '@/app/lib/dashboard';
 import { shortHex, timeAgo } from '@/app/lib/format';
 import { getCurrentUser } from '@/app/lib/session';
 
@@ -11,14 +11,7 @@ export const dynamic = 'force-dynamic';
 
 type Search = { searchParams: Promise<{ new?: string; state?: string; q?: string }> };
 
-const FILTERS: { value: 'all' | AgentState; label: string }[] = [
-  { value: 'all', label: 'All' },
-  { value: 'ready', label: 'Ready' },
-  { value: 'needs_funds', label: 'Needs funds' },
-  { value: 'needs_rules', label: 'Needs ENS rules' },
-  { value: 'waiting', label: 'Waiting for agent' },
-  { value: 'paused', label: 'Paused' },
-];
+const ORDER: AgentState[] = ['ready', 'needs_funds', 'needs_rules', 'waiting', 'paused'];
 
 export default async function AgentsPage({ searchParams }: Search) {
   const user = await getCurrentUser();
@@ -37,48 +30,50 @@ export default async function AgentsPage({ searchParams }: Search) {
       (!needle || [s.agent.label, s.agent.ens_name, s.agent.address ?? ''].some((v) => v.toLowerCase().includes(needle))),
   );
   const count = (v: string) => (v === 'all' ? statuses.length : statuses.filter((s) => s.state === v).length);
-  const ready = statuses.filter((s) => s.state === 'ready').length;
+  const active = count('ready');
 
   return (
     <>
-      <PageHeader
-        title="Agents"
-        sub={`${agents.length} total · ${ready} ready to buy`}
-        action={<PrimaryLink href="/dashboard/agents?new=1">New agent</PrimaryLink>}
-      />
+      <PageHeader title="Agents" sub={`${agents.length} total · ${active} active`} action={<ButtonLink href="/dashboard/agents?new=1">New agent</ButtonLink>} />
 
-      <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center">
-        <form method="get" className="lg:w-80" role="search">
-          {state !== 'all' && <input type="hidden" name="state" value={state} />}
-          <input name="q" defaultValue={q} className="field !py-2 !text-sm" placeholder="Search by label, ENS name or wallet" aria-label="Search agents" />
-        </form>
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <SearchBox placeholder="Search agents by name, ENS or wallet" label="Search agents" value={q} hidden={{ state: state !== 'all' ? state : undefined }} />
         <FilterChips
           base="/dashboard/agents"
           param="state"
           current={state}
           keep={{ q: q || undefined }}
-          options={FILTERS.map((f) => ({ ...f, count: count(f.value) }))}
+          options={[{ value: 'all', label: 'All', count: count('all') }, ...ORDER.map((s) => ({ value: s, label: STATE_LABEL[s], count: count(s), tone: STATE_TONE[s] }))]}
         />
       </div>
 
       <Card pad={false}>
         {agents.length === 0 ? (
-          <EmptyState title="No agents yet" action={<PrimaryLink href="/dashboard/agents?new=1">Create your first agent</PrimaryLink>}>
-            An agent gets its own wallet and buys only within the limits you write in ENS.
+          <EmptyState title="No agents yet" action={<ButtonLink href="/dashboard/agents?new=1">Create first agent</ButtonLink>}>
+            Create an agent to give an AI its own wallet that only buys within the limits you keep in ENS.
           </EmptyState>
         ) : rows.length === 0 ? (
-          <EmptyState title="Nothing matches" action={<Link href="/dashboard/agents" className="link text-sm">Clear filters</Link>} />
+          <EmptyState
+            title="Nothing matches"
+            action={
+              <Link href="/dashboard/agents" className="d-btn-ghost">
+                Clear filters
+              </Link>
+            }
+          >
+            No agent matches that search and state.
+          </EmptyState>
         ) : (
           <div className="overflow-x-auto">
-            <table className="data-table min-w-[820px]">
+            <table className="d-table min-w-[880px]">
               <thead>
                 <tr>
                   <th>Agent</th>
                   <th>State</th>
                   <th>Limits in ENS</th>
-                  <th className="text-right">Balance</th>
-                  <th className="text-right">Spent 7d</th>
-                  <th className="text-right">Last order</th>
+                  <th className="num">Balance</th>
+                  <th className="num">Spent 7d</th>
+                  <th className="num">Last order</th>
                 </tr>
               </thead>
               <tbody>
@@ -88,10 +83,10 @@ export default async function AgentsPage({ searchParams }: Search) {
                   return (
                     <tr key={s.agent.id}>
                       <td>
-                        <Link href={`/dashboard/agents/${s.agent.id}`} className="font-medium no-underline hover:text-brand">
+                        <Link href={`/dashboard/agents/${s.agent.id}`} className="row-link font-medium text-[#1b1535] no-underline">
                           {s.agent.label}
                         </Link>
-                        <p className="font-mono text-xs text-[var(--muted)]">
+                        <p className="mt-0.5 font-mono text-[11.5px] text-[#7d7797]">
                           {s.agent.ens_name}
                           {s.agent.address ? ` · ${shortHex(s.agent.address)}` : ''}
                         </p>
@@ -99,27 +94,27 @@ export default async function AgentsPage({ searchParams }: Search) {
                       <td>
                         <StatePill state={s.state} />
                       </td>
-                      <td className="font-mono text-xs">
+                      <td className="font-mono text-[12px] text-[#3a3453]">
                         {s.budget ? (
                           <>
-                            ${s.budget.card_cap_usd} a card · ${s.budget.daily_cap_usd} a day
+                            ${s.budget.card_cap_usd} / card · ${s.budget.daily_cap_usd} / day
                           </>
                         ) : (
-                          <span className="text-[var(--muted)]">not set yet</span>
+                          <span className="text-[#8d87a8]">not in ENS yet</span>
                         )}
                       </td>
-                      <td className="text-right font-mono text-xs tabular-nums">
+                      <td className="num">
                         {s.balances ? (
                           <>
-                            {trim(s.balances.usdc)} USDC
-                            <span className="block text-[var(--muted)]">{trim(s.balances.eth, 4)} ETH</span>
+                            <span className="text-[#1b1535]">${trim(s.balances.usdc)}</span>
+                            <span className="block text-[11px] text-[#7d7797]">{trim(s.balances.eth, 4)} ETH</span>
                           </>
                         ) : (
-                          <span className="text-[var(--muted)]">—</span>
+                          <span className="text-[#8d87a8]">—</span>
                         )}
                       </td>
-                      <td className="text-right font-mono tabular-nums">{usd(spent7d)}</td>
-                      <td className="text-right text-[var(--muted)]">{mine[0] ? timeAgo(mine[0].created_at, now) : '—'}</td>
+                      <td className="num text-[#1b1535]">{usd(spent7d)}</td>
+                      <td className="num text-[12.5px] text-[#6a6483]">{mine[0] ? timeAgo(mine[0].created_at, now) : '—'}</td>
                     </tr>
                   );
                 })}
