@@ -335,9 +335,11 @@ describe('orders', () => {
     expect(r.body.error).toBe('voucher_failed');
   });
 
-  it('falls back to the mock voucher provider when TREMENDOUS_API_KEY is missing', () => {
-    const cfg = loadConfig({ VOUCHER_PROVIDER: 'tremendous', DATABASE_URL: ':memory:' });
-    expect(createVoucherProvider(cfg).name).toBe('mock');
+  it('keeps the mock default and requires sandbox credentials when Tremendous is selected', () => {
+    expect(createVoucherProvider(loadConfig({})).name).toBe('mock');
+    expect(() => loadConfig({ VOUCHER_PROVIDER: 'tremendous' })).toThrow(/sandbox TEST_ API key/);
+    expect(() => loadConfig({ VOUCHER_PROVIDER: 'tremendous', TREMENDOUS_API_KEY: 'TEST_demo', TREMENDOUS_BASE_URL: 'https://api.tremendous.com/api/v2' })).toThrow(/sandbox API URL/);
+    expect(createVoucherProvider(loadConfig({ VOUCHER_PROVIDER: 'tremendous', TREMENDOUS_API_KEY: 'TEST_demo' })).name).toBe('tremendous-sandbox');
   });
 
   it('refunds when the owner pauses the agent between quote and payment', async () => {

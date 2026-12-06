@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { SEPOLIA_CHAIN_ID, SEPOLIA_USDC } from '@axion402/core';
 import { getAddress, type Address, type Hex } from 'viem';
+import { TREMENDOUS_TEST_BASE_URL } from './vouchers/tremendous';
 
 const address = z
   .string()
@@ -32,7 +33,7 @@ const Schema = z.object({
   LITHIC_BASE_URL: z.string().url().default('https://sandbox.lithic.com/v1'),
   VOUCHER_PROVIDER: z.enum(['mock', 'tremendous']).default('mock'),
   TREMENDOUS_API_KEY: optional(z.string()),
-  TREMENDOUS_BASE_URL: z.string().url().default('https://testflight.tremendous.com/api/v2'),
+  TREMENDOUS_BASE_URL: z.string().url().default(TREMENDOUS_TEST_BASE_URL),
   TREMENDOUS_FUNDING_SOURCE_ID: z.string().default('BALANCE'),
   TREMENDOUS_RECIPIENT_NAME: z.string().default('Axion402 Agent'),
   TREMENDOUS_RECIPIENT_EMAIL: z.string().default('agent@axion402.local'),
@@ -59,6 +60,10 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
   }
   if (cfg.ISSUER === 'lithic' && !cfg.LITHIC_API_KEY) {
     throw new Error('ISSUER=lithic needs LITHIC_API_KEY');
+  }
+  if (cfg.VOUCHER_PROVIDER === 'tremendous') {
+    if (!cfg.TREMENDOUS_API_KEY?.startsWith('TEST_')) throw new Error('VOUCHER_PROVIDER=tremendous needs a Tremendous sandbox TEST_ API key');
+    if (cfg.TREMENDOUS_BASE_URL.replace(/\/+$/, '') !== TREMENDOUS_TEST_BASE_URL) throw new Error('Tremendous must use the sandbox API URL');
   }
   return cfg;
 }

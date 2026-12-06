@@ -31,6 +31,15 @@ describe('findVoucherBrand', () => {
 });
 
 describe('resolveTremendousProduct', () => {
+  it('uses the sandbox currency, country and denomination fields to select a US product', () => {
+    const products = [
+      { id: 'JP', name: 'Amazon.jp', countries: [{ abbr: 'JP' }], skus: [{ min: 100, max: 300_000, currency_code: 'JPY' }] },
+      { id: 'OTHER', name: 'Amazon elsewhere', countries: [{ abbr: 'EC' }], skus: [{ min: 5, max: 100, currency_code: 'USD' }] },
+      { id: 'US', name: 'Amazon.com', countries: [{ abbr: 'US' }], skus: [{ min: 5, max: 2000, currency_code: 'USD' }] },
+    ];
+    expect(resolveTremendousProduct(products, 'amazon', 25)).toMatchObject({ rail: 'voucher', productId: 'US' });
+    expect(resolveTremendousProduct(products, 'amazon', 4)).toMatchObject({ rail: 'virtual_card' });
+  });
   it('prefers the merchant gift card when it supports the amount', () => {
     expect(resolveTremendousProduct(PRODUCTS, 'amazon', 25)).toEqual({
       rail: 'voucher',

@@ -35,6 +35,7 @@ const routes: Array<[string, RegExp, Handler]> = [
       usdc: ctx.chain?.usdc ?? null,
       operator: ctx.chain?.operator ?? null,
       issuer: ctx.issuer.name,
+      voucher_provider: ctx.vouchers.name,
       test_mode: ctx.issuer.testMode,
       swap: Boolean(ctx.uniswap),
     })],

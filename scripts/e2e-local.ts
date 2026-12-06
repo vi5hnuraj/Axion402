@@ -2,6 +2,7 @@
 // real SDK purchase flow. Only ENS is held in memory, since ENS lives on Sepolia.
 //
 //   npm run build -w evm && npm run e2e:local
+//   npm run e2e:local -- --tremendous   # use the real reward sandbox API with the local escrow
 //
 // Reuses a node already listening on 127.0.0.1:8545, or starts one.
 import { spawn, type ChildProcess } from 'node:child_process';
@@ -33,6 +34,7 @@ import { hardhat } from 'viem/chains';
 const RPC = 'http://127.0.0.1:8545';
 const SERVICE = 'axion402.local';
 const AGENT = 'shopper.alice.eth';
+const useTremendous = process.argv.includes('--tremendous') || process.env.E2E_VOUCHER === 'tremendous';
 // Hardhat's well-known development accounts. Never use these anywhere else.
 const DEV_KEYS = {
   deployer: '0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80',
@@ -127,10 +129,11 @@ async function run() {
     closeCard: (t) => real.closeCard(t),
     simulateCharge: (c) => real.simulateCharge(c),
   };
-  const realVoucher =
-    process.env.E2E_VOUCHER === 'tremendous'
-      ? createVoucherProvider({ ...loadConfig(), VOUCHER_PROVIDER: 'tremendous' })
-      : new MockVoucherProvider();
+  if (useTremendous && existsSync('.env.local')) process.loadEnvFile('.env.local');
+  const realVoucher = useTremendous
+    ? createVoucherProvider(loadConfig({ ...process.env, ISSUER: 'test', VOUCHER_PROVIDER: 'tremendous' }))
+    : new MockVoucherProvider();
+  console.log(`Voucher provider: ${realVoucher.name}`);
   let voucherDown = false;
   const vouchers: VoucherProvider = {
     name: realVoucher.name,
@@ -233,7 +236,7 @@ async function run() {
     const { order: o } = await purchase({ amountUsd: '8.00', product: 'voucher', merchant: 'amazon' }, deps);
     check('Amazon order reaches ready', o.phase === 'ready', o.error ?? '');
     check('Amazon order is a brand gift card', o.voucher?.rail === 'voucher' && o.voucher.brand === 'Amazon', `${o.voucher?.rail}/${o.voucher?.brand}`);
-    check('buyer receives the gift card claim link and code', Boolean(o.voucher?.link?.startsWith('https://') && o.voucher.code));
+    check('buyer receives private gift card redemption details', Boolean(o.voucher?.link?.startsWith('https://') && (useTremendous || o.voucher.code)));
     check('no card is issued for a voucher order', o.card === null);
     check('voucher order settled on-chain', (await payer.escrowState(o.order_id)).state === ESCROW_STATE.Settled);
     check('treasury received the 8 USDC', (await balanceOf(treasury)) === before + 8_000_000n);
@@ -267,6 +270,7 @@ async function run() {
       o.voucher?.rail === 'virtual_card' && o.voucher.brand === 'Virtual Visa' && o.voucher.product_id === VIRTUAL_VISA_PRODUCT_ID,
       `${o.voucher?.rail}/${o.voucher?.brand}/${o.voucher?.product_id}`,
     );
+    check('buyer receives the prepaid Visa reward link', Boolean(o.voucher?.link?.startsWith('https://')));
   }
 
   // 9. The voucher supplier fails three times: the order is refunded on-chain.

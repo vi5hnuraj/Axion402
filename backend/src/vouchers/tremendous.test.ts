@@ -84,7 +84,7 @@ describe('TremendousVoucherProvider', () => {
       const url = String(input);
       if (url.includes('/orders?external_id=')) return json({ orders: [] });
       if (url.endsWith('/products')) return json(PRODUCTS);
-      return json({ order: { rewards: [{ id: 'REW-SMALL', delivery: {} }] } }, 201);
+      return json({ order: { rewards: [{ id: 'REW-SMALL', delivery: { link: 'https://reward.tremendous.test/r/small' } }] } }, 201);
     }) as typeof fetch;
 
     const provider = new TremendousVoucherProvider({ apiKey: 'test-key', fetch: fetchImpl });
@@ -120,7 +120,7 @@ describe('TremendousVoucherProvider', () => {
         productFetches++;
         return json(PRODUCTS);
       }
-      return json({ order: { rewards: [{ id: 'REW-2', delivery: {} }] } }, 201);
+      return json({ order: { rewards: [{ id: 'REW-2', delivery: { link: 'https://reward.tremendous.test/r/new' } }] } }, 201);
     }) as typeof fetch;
 
     const provider = new TremendousVoucherProvider({
@@ -185,6 +185,27 @@ describe('TremendousVoucherProvider', () => {
       /already exists but has no reward/,
     );
     expect(methods).toEqual(['GET']);
+  });
+
+  it('recovers a private link for the exact existing reward when Tremendous omits delivery.link and products', async () => {
+    const calls: string[] = [];
+    const fetchImpl = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const path = new URL(String(input)).pathname;
+      calls.push(`${init?.method} ${path}`);
+      if (path === '/api/v2/orders') return json({ orders: [
+        { external_id: 'different', rewards: [{ id: 'PRIVATE-REWARD' }] },
+        { external_id: 'our-order', rewards: [{ id: 'OUR-REWARD', delivery: { status: 'SUCCEEDED' } }] },
+      ] });
+      if (path === '/api/v2/rewards/OUR-REWARD/generate_link') return json({ reward: { link: 'https://reward.tremendous.test/r/recovered' } });
+      if (path === '/api/v2/products') return json(PRODUCTS);
+      return json({ message: 'unexpected request' }, 500);
+    }) as typeof fetch;
+    const provider = new TremendousVoucherProvider({ apiKey: 'test-key', fetch: fetchImpl });
+
+    expect(await provider.createReward({ idempotencyKey: 'our-order', amountCents: 500, merchant: 'uber' })).toMatchObject({
+      id: 'OUR-REWARD', rail: 'virtual_card', product_id: VIRTUAL_VISA_PRODUCT_ID, link: 'https://reward.tremendous.test/r/recovered',
+    });
+    expect(calls).toEqual(['GET /api/v2/orders', 'POST /api/v2/rewards/OUR-REWARD/generate_link', 'GET /api/v2/products']);
   });
 
   it('fails closed when the external-id lookup itself fails', async () => {

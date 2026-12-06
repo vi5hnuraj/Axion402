@@ -87,10 +87,7 @@ export class TremendousVoucherProvider implements VoucherProvider {
     // A timed-out POST may already have created the order. Look it up by external id first so a
     // retry returns the reward we already paid for instead of buying a second one.
     const existing = await this.findOrder(input.idempotencyKey);
-    if (existing) {
-      const productId = existing.rewards?.[0]?.products?.[0] ?? null;
-      return this.rewardFromOrder(existing, input, this.describeChoice(productId, input));
-    }
+    if (existing) return this.rewardFromOrder(existing, input);
 
     const amountUsd = input.amountCents / 100;
     const choice = await this.resolveTremendousProduct(input.merchant ?? input.sku, amountUsd);
@@ -121,19 +118,19 @@ export class TremendousVoucherProvider implements VoucherProvider {
   private async findOrder(externalId: string): Promise<TremendousOrder | null> {
     const res = await this.call<{ orders?: TremendousOrder[] }>('GET', `/orders?external_id=${encodeURIComponent(externalId)}`);
     const orders = res.orders ?? [];
-    return orders.find((o) => o.external_id === externalId) ?? orders[0] ?? null;
+    return orders.find((o) => o.external_id === externalId) ?? null;
   }
 
   /** Rail and brand for a reward we did not choose ourselves, e.g. one found by external id. */
-  private describeChoice(productId: string | null, input: CreateVoucherInput): TremendousProductChoice {
-    if (productId === VIRTUAL_VISA_PRODUCT_ID || (!productId && !findVoucherBrand(input.merchant ?? input.sku))) {
+  private describeChoice(productId: string, input: CreateVoucherInput): TremendousProductChoice {
+    if (productId === VIRTUAL_VISA_PRODUCT_ID) {
       return { rail: 'virtual_card', brand: VIRTUAL_VISA_BRAND, productId: VIRTUAL_VISA_PRODUCT_ID, sku: null };
     }
     const brand = findVoucherBrand(input.merchant ?? input.sku);
-    return { rail: 'voucher', brand: brand?.brand ?? 'Gift card', productId: productId ?? '', sku: input.sku ?? null };
+    return { rail: 'voucher', brand: brand?.brand ?? 'Gift card', productId, sku: input.sku ?? null };
   }
 
-  private rewardFromOrder(order: TremendousOrder, input: CreateVoucherInput, choice: TremendousProductChoice): VoucherReward {
+  private async rewardFromOrder(order: TremendousOrder, input: CreateVoucherInput, choice?: TremendousProductChoice): Promise<VoucherReward> {
     const reward = order.rewards?.[0];
     if (!reward?.id) {
       // The order exists, so a new POST must not be made; the next pass finds the reward.
@@ -142,13 +139,23 @@ export class TremendousVoucherProvider implements VoucherProvider {
         `Tremendous order for ${input.idempotencyKey} already exists but has no reward yet`,
       );
     }
+    let link = reward.delivery?.link;
+    if (!link) {
+      const generated = await this.call<{ reward?: { link?: string } }>('POST', `/rewards/${encodeURIComponent(reward.id)}/generate_link`);
+      link = generated?.reward?.link;
+    }
+    if (!link?.startsWith('https://')) throw new AxionError('issuer_unavailable', 'Tremendous did not return a secure redemption link');
+    const productId = reward.products?.[0];
+    choice ??= productId
+      ? this.describeChoice(productId, input)
+      : await this.resolveTremendousProduct(input.merchant ?? input.sku, input.amountCents / 100);
     return {
       rail: choice.rail,
       brand: choice.brand,
       id: reward.id,
-      link: reward.delivery?.link ?? null,
+      link,
       code: reward.delivery?.code ?? null,
-      product_id: reward.products?.[0] ?? choice.productId ?? null,
+      product_id: productId ?? choice.productId,
       provider: this.name,
       test_mode: true,
     };

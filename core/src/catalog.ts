@@ -31,7 +31,11 @@ export interface TremendousCatalogProduct {
   id: string;
   name?: string;
   category?: string;
+  countries?: Array<{ abbr: string }>;
   skus?: Array<{
+    min?: number | string | null;
+    max?: number | string | null;
+    currency_code?: string | null;
     min_value?: number | string | null;
     max_value?: number | string | null;
     currency_codes?: string[] | null;
@@ -86,8 +90,11 @@ function supportsAmount(product: TremendousCatalogProduct, amountUsd: number): b
   const skus = product.skus ?? [];
   if (skus.length === 0) return true;
   return skus.some((s) => {
-    const min = s.min_value === null || s.min_value === undefined ? null : Number(s.min_value);
-    const max = s.max_value === null || s.max_value === undefined ? null : Number(s.max_value);
+    const lower = s.min ?? s.min_value;
+    const upper = s.max ?? s.max_value;
+    const min = lower == null ? null : Number(lower);
+    const max = upper == null ? null : Number(upper);
+    if (s.currency_code && s.currency_code !== 'USD') return false;
     if (s.currency_codes && s.currency_codes.length > 0 && !s.currency_codes.includes('USD')) return false;
     if (min !== null && Number.isFinite(min) && amountUsd < min) return false;
     if (max !== null && Number.isFinite(max) && amountUsd > max) return false;
@@ -108,6 +115,7 @@ export function resolveTremendousProduct(
   if (brand) {
     const match = (products ?? []).find((p) => {
       const haystack = `${p.name ?? ''} ${p.category ?? ''}`.toLowerCase();
+      if (p.countries?.length && !p.countries.some((country) => country.abbr === 'US')) return false;
       return brand.productTerms.some((t) => haystack.includes(t)) && supportsAmount(p, amountUsd);
     });
     if (match) {

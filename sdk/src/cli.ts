@@ -22,7 +22,8 @@ const HELP = `axion: buy single-use cards for an AI agent, within limits its own
       --api <url> --escrow <0x…>      skip the service lookup (local development)
       --rpc <url> --chain-id <id>
   axion balance                       ETH, USDC and today's budget
-  axion buy <usd> --merchant <host> [--sku s] [--note n]
+  axion buy <usd> --merchant <host> [--sku s] [--note n] [--voucher]
+                                      --voucher buys a gift card or prepaid Visa reward
   axion resume [key]                  continue a purchase that stopped part-way
   axion status [order-id]
   axion checkout <order-id> <url> <sku>
@@ -51,6 +52,7 @@ async function main(argv: string[]): Promise<void> {
       url: { type: 'string' },
       sku: { type: 'string' },
       note: { type: 'string' },
+      voucher: { type: 'boolean' },
       help: { type: 'boolean', short: 'h' },
     },
   });
@@ -155,7 +157,7 @@ Next:
       const amount = args[0];
       if (!amount) throw new Error('Usage: axion buy <usd> --merchant <host>');
       const a = await openAgent();
-      const { order, record } = await buy(a, { amountUsd: amount, merchant: values.merchant, sku: values.sku, note: values.note }, log);
+      const { order, record } = await buy(a, { amountUsd: amount, product: values.voucher ? 'voucher' : 'card', merchant: values.merchant, sku: values.sku, note: values.note }, log);
       out(summarize(order, record.key, record.swap_tx));
       return;
     }
