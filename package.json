@@ -30,7 +30,8 @@
     "gate:ens": "tsx gates/ens.ts",
     "gate:role": "tsx gates/ens-role.ts",
     "gate:uniswap": "tsx gates/uniswap.ts",
-    "gate:lithic": "tsx gates/lithic.ts"
+    "gate:lithic": "tsx gates/lithic.ts",
+    "gate:tremendous": "tsx gates/tremendous.ts"
   },
   "devDependencies": {
     "@types/node": "^22.19.0",

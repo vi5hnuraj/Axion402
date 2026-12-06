@@ -105,6 +105,25 @@ export interface CardDetails extends MaskedCard {
   cvv: string;
 }
 
+/** A redeemed gift voucher or prepaid reward, as the voucher provider returned it. */
+export interface VoucherReward {
+  /** Brand Gift Card when the merchant has its own gift card, else a Virtual Prepaid Visa card. */
+  rail: 'voucher' | 'virtual_card';
+  /** Amazon, Uber, Apple, Stripe, … or "Virtual Visa". */
+  brand: string;
+  /** The provider's reward id. */
+  reward_id: string;
+  /** Redemption link the recipient opens to claim the reward. */
+  link: string | null;
+  /** The redemption code, when the provider returns one directly. */
+  code: string | null;
+  /** The provider's product id that was ordered. */
+  product_id: string | null;
+  provider: string;
+  /** True for sandbox or simulated rewards. */
+  test_mode: boolean;
+}
+
 export interface DecisionView {
   decision: PolicyOutcome;
   rule: PolicyRule;
@@ -122,6 +141,7 @@ export interface OrderView {
   phase: OrderPhase;
   payment: PaymentInstructions | null;
   card: MaskedCard | null;
+  voucher: VoucherReward | null;
   tx: { pay: Hex | null; settle: Hex | null; refund: Hex | null };
   error: string | null;
   decision: DecisionView | null;

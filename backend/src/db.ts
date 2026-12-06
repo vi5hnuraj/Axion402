@@ -46,6 +46,13 @@ const SCHEMA: string[] = [
     card_brand TEXT,
     card_exp_month INTEGER,
     card_exp_year INTEGER,
+    reward_provider TEXT,
+    reward_rail TEXT,
+    reward_brand TEXT,
+    reward_id TEXT,
+    reward_link TEXT,
+    reward_code TEXT,
+    reward_product_id TEXT,
     issue_attempts INTEGER NOT NULL DEFAULT 0,
     error TEXT,
     reconciled_at INTEGER NOT NULL DEFAULT 0,
@@ -140,8 +147,24 @@ const SCHEMA: string[] = [
   `CREATE INDEX IF NOT EXISTS agents_claim ON agents (claim_hash)`,
 ];
 
+/** Columns added after the first release; older databases get them by ALTER TABLE. */
+const ORDERS_ADDED_COLUMNS: Record<string, string> = {
+  reward_provider: 'TEXT',
+  reward_rail: 'TEXT',
+  reward_brand: 'TEXT',
+  reward_id: 'TEXT',
+  reward_link: 'TEXT',
+  reward_code: 'TEXT',
+  reward_product_id: 'TEXT',
+};
+
 export async function ensureSchema(db: Db): Promise<void> {
   await db.batch(SCHEMA.map((sql) => ({ sql, args: [] })), 'write');
+  const info = await db.execute({ sql: 'PRAGMA table_info(orders)', args: [] });
+  const present = new Set(info.rows.map((r) => String(r.name)));
+  for (const [name, type] of Object.entries(ORDERS_ADDED_COLUMNS)) {
+    if (!present.has(name)) await db.execute({ sql: `ALTER TABLE orders ADD COLUMN ${name} ${type}`, args: [] });
+  }
 }
 
 /** Takes a named lease if it is free or expired. Returns the holder token, or null if taken. */

@@ -7,13 +7,17 @@ import { buildContext } from './context';
 import { openDb } from './db';
 import type { Issuer } from './issuer/types';
 import { TestIssuer } from './issuer/test-issuer';
+import { createVoucherProvider } from './vouchers';
+import type { VoucherProvider } from './vouchers/types';
 import { createRouter } from './router';
 import { FakeChain, FakeEns, signedRequest } from './testing';
 
 const SERVICE = 'axion402.test';
 const AGENT = 'shopper.alice.eth';
 
-async function setup(opts: { records?: RawRecords; issuer?: (db: ReturnType<typeof openDb>) => Issuer; hold?: boolean } = {}) {
+async function setup(
+  opts: { records?: RawRecords; issuer?: (db: ReturnType<typeof openDb>) => Issuer; vouchers?: VoucherProvider; hold?: boolean } = {},
+) {
   const operator = privateKeyToAccount(generatePrivateKey());
   const agent = privateKeyToAccount(generatePrivateKey());
   const owner = privateKeyToAccount(generatePrivateKey());
@@ -33,6 +37,7 @@ async function setup(opts: { records?: RawRecords; issuer?: (db: ReturnType<type
     chain,
     now,
     issuer: opts.issuer ? opts.issuer(db) : undefined,
+    vouchers: opts.vouchers,
     holdWriter: opts.hold
       ? {
           placeHold: async (name: string, reason: string) => {
@@ -73,15 +78,20 @@ async function setup(opts: { records?: RawRecords; issuer?: (db: ReturnType<type
 }
 
 describe('orders', () => {
-  it('lists voucher entries as unavailable and refuses to quote them', async () => {
+  it('lists vouchers as available and quotes them', async () => {
     const t = await setup();
     const catalog = await t.handle(new Request('http://test.local/v1/catalog'));
-    expect((await catalog.json()).vouchers).toContainEqual(expect.objectContaining({ available: false }));
-    const order = await t.call('POST', '/v1/orders', { amount_usd: '12.00', product: 'voucher' }, { key: 'no-voucher' });
-    expect(order.status).toBe(503);
-    expect(order.body).toMatchObject({ error: { code: 'not_configured' } });
-    expect((await t.call('GET', '/v1/orders')).body.orders).toHaveLength(0);
+    expect((await catalog.json()).vouchers).toContainEqual(expect.objectContaining({ available: true }));
+    const order = await t.call(
+      'POST',
+      '/v1/orders',
+      { amount_usd: '12.00', product: 'voucher', sku: 'stripe-us-10' },
+      { key: 'voucher-catalog' },
+    );
+    expect(order.status).toBe(402);
+    expect(order.body.phase).toBe('awaiting_payment');
   });
+
   it('creates an order and answers 402 with a payable quote', async () => {
     const t = await setup();
     const r = await t.order('12.00');
@@ -198,6 +208,88 @@ describe('orders', () => {
     expect(await charge(1200)).toEqual({ approved: false, reason: 'card_closed' });
   });
 
+  it('issues a voucher reward after payment instead of a card', async () => {
+    const t = await setup();
+    const created = (
+      await t.call('POST', '/v1/orders', { amount_usd: '10.00', product: 'voucher', sku: 'stripe-us-10' }, { key: crypto.randomUUID() })
+    ).body as OrderView;
+    expect(created.phase).toBe('awaiting_payment');
+    await t.pay(created);
+
+    let r = await t.call('POST', `/v1/orders/${created.order_id}/confirm`, {});
+    expect(r.body.phase).toBe('paid');
+    expect(r.body.card).toBeNull();
+    expect(r.body.voucher).toBeNull();
+    expect(r.body.tx.settle).toMatch(/^0x/);
+
+    t.chain.mine();
+    r = await t.call('POST', `/v1/orders/${created.order_id}/confirm`, {});
+    expect(r.body.phase).toBe('ready');
+    expect(r.body.card).toBeNull();
+    expect(r.body.voucher).toMatchObject({
+      provider: 'mock',
+      test_mode: true,
+      rail: 'voucher',
+      brand: 'Stripe',
+      product_id: 'stripe-us-10',
+    });
+    expect(r.body.voucher.reward_id).toMatch(/^mock_reward_/);
+    expect(r.body.voucher.link).toMatch(/^https:\/\/gift\.test\/redeem\//);
+
+    const row = await t.ctx.orders.load(created.order_id);
+    expect(row?.reward_id).toBe(r.body.voucher.reward_id);
+    expect(row?.card_token).toBeNull();
+  });
+
+  it('routes a card-only website to the exact-amount Virtual Visa rail', async () => {
+    const t = await setup();
+    const created = (
+      await t.call('POST', '/v1/orders', { amount_usd: '12.00', product: 'voucher', merchant: 'example-store.com' }, { key: crypto.randomUUID() })
+    ).body as OrderView;
+    expect(created.phase).toBe('awaiting_payment');
+    await t.pay(created);
+    await t.call('POST', `/v1/orders/${created.order_id}/confirm`, {});
+    t.chain.mine();
+
+    const r = await t.call('POST', `/v1/orders/${created.order_id}/confirm`, {});
+    expect(r.body.phase).toBe('ready');
+    expect(r.body.card).toBeNull();
+    expect(r.body.voucher).toMatchObject({
+      rail: 'virtual_card',
+      brand: 'Virtual Visa',
+      product_id: 'Q24BD9EZ332JT',
+    });
+    const row = await t.ctx.orders.load(created.order_id);
+    expect(row?.reward_rail).toBe('virtual_card');
+    expect(row?.reward_brand).toBe('Virtual Visa');
+  });
+
+  it('refunds a voucher order when the provider keeps failing', async () => {
+    const t = await setup({
+      vouchers: {
+        name: 'down',
+        testMode: true,
+        createReward: async () => {
+          throw new Error('tremendous down');
+        },
+      },
+    });
+    const created = (
+      await t.call('POST', '/v1/orders', { amount_usd: '10.00', product: 'voucher', sku: 'stripe-us-10' }, { key: crypto.randomUUID() })
+    ).body as OrderView;
+    await t.pay(created);
+    for (let i = 0; i < 3; i++) await t.call('POST', `/v1/orders/${created.order_id}/confirm`, {});
+    t.chain.mine();
+    const r = await t.call('POST', `/v1/orders/${created.order_id}/confirm`, {});
+    expect(r.body.phase).toBe('refunded');
+    expect(r.body.error).toBe('voucher_failed');
+  });
+
+  it('falls back to the mock voucher provider when TREMENDOUS_API_KEY is missing', () => {
+    const cfg = loadConfig({ VOUCHER_PROVIDER: 'tremendous', DATABASE_URL: ':memory:' });
+    expect(createVoucherProvider(cfg).name).toBe('mock');
+  });
+
   it('refunds when the owner pauses the agent between quote and payment', async () => {
     const t = await setup();
     const created = (await t.order('12.00')).body as OrderView;
@@ -213,21 +305,6 @@ describe('orders', () => {
     r = await t.call('POST', `/v1/orders/${created.order_id}/confirm`, {});
     expect(r.body.phase).toBe('refunded');
     expect(r.body.card).toBeNull();
-  });
-
-  it('refunds a legacy voucher quote without issuing a card', async () => {
-    const t = await setup();
-    const created = (await t.order('12.00')).body as OrderView;
-    await t.db.execute({ sql: 'UPDATE orders SET product = ? WHERE id = ?', args: ['voucher', created.order_id] });
-    await t.pay(created);
-    const pending = await t.call('POST', `/v1/orders/${created.order_id}/confirm`, {});
-    expect(pending.body.error).toBe('voucher_unavailable');
-    expect(pending.body.tx.refund).toMatch(/^0x/);
-    t.chain.mine();
-    const refunded = await t.call('POST', `/v1/orders/${created.order_id}/confirm`, {});
-    expect(refunded.body.phase).toBe('refunded');
-    expect(refunded.body.card).toBeNull();
-    expect(refunded.body.tx.settle).toBeNull();
   });
 
   it.each([

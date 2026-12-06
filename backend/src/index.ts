@@ -9,6 +9,8 @@ export { ViemChain, type Chain, type EscrowOrder, type TxStatus } from './chain'
 export { OrderService, type OrderRow, type HoldWriter } from './orders';
 export { TestIssuer } from './issuer/test-issuer';
 export { LithicIssuer } from './issuer/lithic';
+export { createVoucherProvider, MockVoucherProvider, TremendousVoucherProvider, TREMENDOUS_TEST_BASE_URL } from './vouchers';
+export type { VoucherProvider, VoucherReward, CreateVoucherInput } from './vouchers';
 export { UniswapClient } from './uniswap';
 export { EnsHoldWriter, dnsEncode, ENSV2_SET_TEXT_ABI, ensTextWriteData, selectEnsWriteData } from './hold';
 export { shopCheckout, shopReceipts, type ShopReceipt } from './shop';

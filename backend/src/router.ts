@@ -39,10 +39,16 @@ const routes: Array<[string, RegExp, Handler]> = [
       swap: Boolean(ctx.uniswap),
     })],
 
-  ['GET', /^\/v1\/catalog$/, async () =>
+  ['GET', /^\/v1\/catalog$/, async (ctx) =>
     json(200, {
       cards: SHOP_PRODUCTS.map((p) => ({ sku: p.sku, name: p.name, amount_usd: formatUsd(p.priceCents) })),
-      vouchers: VOUCHER_CATALOG.map((v) => ({ sku: v.sku, brand: v.brand, description: v.description, amount_usd: formatUsd(v.priceCents), available: false })),
+      vouchers: VOUCHER_CATALOG.map((v) => ({
+        sku: v.sku,
+        brand: v.brand,
+        description: v.description,
+        amount_usd: formatUsd(v.priceCents),
+        available: Boolean(ctx.vouchers),
+      })),
     })],
 
   ['POST', /^\/v1\/orders$/, async (ctx, req, _p, raw) => {

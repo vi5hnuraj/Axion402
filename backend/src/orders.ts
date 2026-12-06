@@ -9,6 +9,8 @@ import {
   SIGNATURE_WINDOW_MS,
   SPENDING_PHASES,
   TERMINAL_PHASES,
+  VIRTUAL_VISA_BRAND,
+  VIRTUAL_VISA_PRODUCT_ID,
   approvalMessage,
   bodyHash,
   centsToUsdcUnits,
@@ -34,6 +36,7 @@ import type { Chain } from './chain';
 import { withLease, type Db, type DbRow } from './db';
 import type { AgentSnapshot, EnsReader } from './ens';
 import type { Issuer } from './issuer/types';
+import type { VoucherProvider } from './vouchers/types';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const APPROVAL_TTL_MS = 2 * 60 * 60 * 1000;
@@ -66,6 +69,13 @@ export interface OrderRow {
   card_brand: string | null;
   card_exp_month: number | null;
   card_exp_year: number | null;
+  reward_provider: string | null;
+  reward_rail: 'voucher' | 'virtual_card' | null;
+  reward_brand: string | null;
+  reward_id: string | null;
+  reward_link: string | null;
+  reward_code: string | null;
+  reward_product_id: string | null;
   issue_attempts: number;
   error: string | null;
   reconciled_at: number;
@@ -83,6 +93,8 @@ export interface OrderServiceDeps {
   ens: EnsReader;
   chain: Chain | null;
   issuer: Issuer;
+  /** Fulfils voucher orders. Missing means voucher orders cannot be issued. */
+  vouchers?: VoucherProvider | null;
   service: string;
   holdWriter?: HoldWriter | null;
   holdAfterRefusals?: number;
@@ -120,6 +132,13 @@ function toRow(o: DbRow): OrderRow {
     card_brand: str(o.card_brand),
     card_exp_month: num(o.card_exp_month),
     card_exp_year: num(o.card_exp_year),
+    reward_provider: str(o.reward_provider),
+    reward_rail: str(o.reward_rail) as OrderRow['reward_rail'],
+    reward_brand: str(o.reward_brand),
+    reward_id: str(o.reward_id),
+    reward_link: str(o.reward_link),
+    reward_code: str(o.reward_code),
+    reward_product_id: str(o.reward_product_id),
     issue_attempts: Number(o.issue_attempts ?? 0),
     error: str(o.error),
     reconciled_at: Number(o.reconciled_at ?? 0),
@@ -220,6 +239,19 @@ export class OrderService {
             test_mode: this.d.issuer.testMode,
           }
         : null;
+    const voucher =
+      row.phase === 'ready' && row.reward_id
+        ? {
+            rail: row.reward_rail ?? (row.reward_product_id === VIRTUAL_VISA_PRODUCT_ID ? 'virtual_card' : 'voucher'),
+            brand: row.reward_brand ?? (row.reward_rail === 'virtual_card' ? VIRTUAL_VISA_BRAND : 'Gift card'),
+            reward_id: row.reward_id,
+            link: row.reward_link,
+            code: row.reward_code,
+            product_id: row.reward_product_id,
+            provider: row.reward_provider ?? this.d.vouchers?.name ?? 'mock',
+            test_mode: this.d.vouchers?.testMode ?? true,
+          }
+        : null;
     return {
       order_id: row.id,
       agent: row.agent_name,
@@ -230,6 +262,7 @@ export class OrderService {
       phase: row.phase,
       payment,
       card,
+      voucher,
       tx: { pay: row.pay_tx, settle: row.settle_tx, refund: row.refund_tx },
       error: row.error,
       decision,
@@ -248,7 +281,6 @@ export class OrderService {
     if (!idempotencyKey || idempotencyKey.length > 255) {
       throw new AxionError('missing_idempotency_key', 'Send an Idempotency-Key header (max 255 characters)');
     }
-    if (body.product === 'voucher') throw new AxionError('not_configured', 'Voucher fulfillment is unavailable');
     const chain = this.chain();
     const amountCents = parseUsd(body.amount_usd);
     const fingerprint = bodyHash(canonicalJson(body));
@@ -484,11 +516,6 @@ export class OrderService {
       return this.view((await this.load(row.id))!);
     }
 
-    if (row.product === 'voucher') {
-      await this.transition(row.id, ['awaiting_approval'], 'rejected', { error: 'voucher_unavailable' });
-      return this.view((await this.load(row.id))!);
-    }
-
     // Approve: check the rules again, now, except the approval threshold itself.
     const spentOthers = await this.spentSince(row.agent_name, this.now() - DAY_MS, row.id);
     const decision = evaluatePolicy({
@@ -598,8 +625,8 @@ export class OrderService {
       return;
     }
     if (onchain.state === ESCROW_STATE.Settled) {
-      if (o.card_token) await this.transition(o.id, ['paid'], 'ready');
-      else await this.transition(o.id, ['paid'], 'failed', { error: 'settled_without_card' });
+      if (o.card_token || o.reward_id) await this.transition(o.id, ['paid'], 'ready');
+      else await this.transition(o.id, ['paid'], 'failed', { error: o.product === 'voucher' ? 'settled_without_reward' : 'settled_without_card' });
       return;
     }
     if (onchain.state !== ESCROW_STATE.Paid) return;
@@ -614,12 +641,8 @@ export class OrderService {
       return;
     }
 
-    if (!o.card_token) {
-      if (o.product === 'voucher') {
-        await this.startRefund(o, 'voucher_unavailable');
-        return;
-      }
-      // Re-check the owner's rules before money turns into a card.
+    if (!o.card_token && !o.reward_id) {
+      // Re-check the owner's rules before money turns into a card or a voucher.
       let snapshot: AgentSnapshot;
       try {
         snapshot = await this.d.ens.readAgent(o.agent_name);
@@ -631,33 +654,38 @@ export class OrderService {
         await this.startRefund(o, stop);
         return;
       }
-      try {
-        const card = await this.d.issuer.createCard({
-          idempotencyKey: o.id,
-          amountCents: o.amount_cents,
-          memo: `axion402 ${o.id}`,
-        });
-        await this.patch(
-          o.id,
-          {
-            issuer: card.issuer,
-            card_token: card.token,
-            card_last4: card.last4,
-            card_brand: card.brand,
-            card_exp_month: card.exp_month,
-            card_exp_year: card.exp_year,
-          },
-          'card_token IS NULL',
-        );
-        o = (await this.load(id))!;
-        this.log('card_issued', { order: o.id, issuer: card.issuer, last4: card.last4 });
-      } catch (e) {
-        const attempts = o.issue_attempts + 1;
-        const message = e instanceof Error ? e.message.slice(0, 200) : String(e);
-        await this.patch(o.id, { issue_attempts: attempts, error: `issuer: ${message}` });
-        this.log('card_issue_failed', { order: o.id, attempts, error: message });
-        if (attempts >= MAX_ISSUE_ATTEMPTS) await this.startRefund({ ...o, issue_attempts: attempts }, 'issuer_failed');
-        return;
+      if (o.product === 'voucher') {
+        o = await this.issueVoucher(o);
+        if (!o.reward_id) return;
+      } else {
+        try {
+          const card = await this.d.issuer.createCard({
+            idempotencyKey: o.id,
+            amountCents: o.amount_cents,
+            memo: `axion402 ${o.id}`,
+          });
+          await this.patch(
+            o.id,
+            {
+              issuer: card.issuer,
+              card_token: card.token,
+              card_last4: card.last4,
+              card_brand: card.brand,
+              card_exp_month: card.exp_month,
+              card_exp_year: card.exp_year,
+            },
+            'card_token IS NULL',
+          );
+          o = (await this.load(id))!;
+          this.log('card_issued', { order: o.id, issuer: card.issuer, last4: card.last4 });
+        } catch (e) {
+          const attempts = o.issue_attempts + 1;
+          const message = e instanceof Error ? e.message.slice(0, 200) : String(e);
+          await this.patch(o.id, { issue_attempts: attempts, error: `issuer: ${message}` });
+          this.log('card_issue_failed', { order: o.id, attempts, error: message });
+          if (attempts >= MAX_ISSUE_ATTEMPTS) await this.startRefund({ ...o, issue_attempts: attempts }, 'issuer_failed');
+          return;
+        }
       }
     }
 
@@ -672,6 +700,41 @@ export class OrderService {
     if (status === 'reverted' || (status === 'unknown' && stale)) {
       await this.patch(o.id, { settle_tx: null, settle_sent_at: null });
     }
+  }
+
+  /** Buys a gift voucher (or prepaid reward) for a paid order. Returns the order's current row. */
+  private async issueVoucher(o: OrderRow): Promise<OrderRow> {
+    const provider = this.d.vouchers;
+    try {
+      if (!provider) throw new Error('no voucher provider configured');
+      const reward = await provider.createReward({
+        idempotencyKey: o.id,
+        amountCents: o.amount_cents,
+        sku: o.sku,
+        merchant: o.merchant,
+      });
+      await this.patch(
+        o.id,
+        {
+          reward_provider: reward.provider,
+          reward_rail: reward.rail,
+          reward_brand: reward.brand,
+          reward_id: reward.id,
+          reward_link: reward.link,
+          reward_code: reward.code,
+          reward_product_id: reward.product_id,
+        },
+        'reward_id IS NULL',
+      );
+      this.log('voucher_issued', { order: o.id, provider: reward.provider, reward: reward.id });
+    } catch (e) {
+      const attempts = o.issue_attempts + 1;
+      const message = e instanceof Error ? e.message.slice(0, 200) : String(e);
+      await this.patch(o.id, { issue_attempts: attempts, error: `voucher: ${message}` });
+      this.log('voucher_issue_failed', { order: o.id, attempts, error: message });
+      if (attempts >= MAX_ISSUE_ATTEMPTS) await this.startRefund({ ...o, issue_attempts: attempts }, 'voucher_failed');
+    }
+    return (await this.load(o.id))!;
   }
 
   /** Why an already-paid order must not get a card, or null if it may. */

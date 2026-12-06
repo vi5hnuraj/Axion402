@@ -17,4 +17,103 @@ export const VOUCHER_CATALOG = [
   { sku: 'amazon-us-25', brand: 'Amazon', description: 'Amazon.com gift card - $25', priceCents: 2500 },
   { sku: 'amazon-us-100', brand: 'Amazon', description: 'Amazon.com gift card - $100', priceCents: 10000 },
   { sku: 'stripe-us-10', brand: 'Stripe', description: 'Stripe gift card - $10', priceCents: 1000 },
+  { sku: 'visa-prepaid-us-25', brand: 'Visa', description: 'Virtual Visa prepaid card - $25', priceCents: 2500 },
 ] as const;
+
+/** Tremendous product id for the exact-amount Virtual Prepaid Visa card. */
+export const VIRTUAL_VISA_PRODUCT_ID = 'Q24BD9EZ332JT';
+export const VIRTUAL_VISA_BRAND = 'Virtual Visa';
+
+/** How an order was fulfilled: a merchant's own gift card, or a generic prepaid Visa. */
+export type FulfillmentRail = 'voucher' | 'virtual_card';
+
+export interface TremendousCatalogProduct {
+  id: string;
+  name?: string;
+  category?: string;
+  skus?: Array<{
+    min_value?: number | string | null;
+    max_value?: number | string | null;
+    currency_codes?: string[] | null;
+  }>;
+}
+
+export interface VoucherBrand {
+  key: string;
+  brand: string;
+  /** Words that identify this brand in a merchant name, host or SKU. */
+  aliases: string[];
+  /** Words that must appear in the Tremendous product name or category. */
+  productTerms: string[];
+}
+
+/** Brands we prefer to fulfil with their own gift card before falling back to a prepaid Visa. */
+export const VOUCHER_BRANDS: VoucherBrand[] = [
+  { key: 'amazon', brand: 'Amazon', aliases: ['amazon'], productTerms: ['amazon'] },
+  { key: 'uber', brand: 'Uber', aliases: ['uber', 'ubereats'], productTerms: ['uber'] },
+  { key: 'apple', brand: 'Apple', aliases: ['apple', 'itunes', 'appstore'], productTerms: ['apple', 'itunes'] },
+  { key: 'stripe', brand: 'Stripe', aliases: ['stripe'], productTerms: ['stripe'] },
+];
+
+export interface TremendousProductChoice {
+  rail: FulfillmentRail;
+  brand: string;
+  productId: string;
+  /** Catalog SKU of the chosen brand gift card, when one matched. */
+  sku: string | null;
+}
+
+function words(value: string): string[] {
+  return value.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+}
+
+/** The brand gift card this merchant, host or SKU asks for, or null when it has no own gift card. */
+export function findVoucherBrand(merchantOrSku: string | null | undefined): VoucherBrand | null {
+  if (!merchantOrSku) return null;
+  const tokens = words(merchantOrSku);
+  const compact = tokens.join('');
+  return (
+    VOUCHER_BRANDS.find((b) =>
+      b.aliases.some((alias) => {
+        const aliasTokens = words(alias);
+        return aliasTokens.length > 1 ? compact.includes(aliasTokens.join('')) : tokens.includes(aliasTokens[0]!);
+      }),
+    ) ?? null
+  );
+}
+
+function supportsAmount(product: TremendousCatalogProduct, amountUsd: number): boolean {
+  const skus = product.skus ?? [];
+  if (skus.length === 0) return true;
+  return skus.some((s) => {
+    const min = s.min_value === null || s.min_value === undefined ? null : Number(s.min_value);
+    const max = s.max_value === null || s.max_value === undefined ? null : Number(s.max_value);
+    if (s.currency_codes && s.currency_codes.length > 0 && !s.currency_codes.includes('USD')) return false;
+    if (min !== null && Number.isFinite(min) && amountUsd < min) return false;
+    if (max !== null && Number.isFinite(max) && amountUsd > max) return false;
+    return true;
+  });
+}
+
+/**
+ * Chooses the fulfillment rail: the merchant's own gift card when Tremendous lists one for this
+ * amount, otherwise the exact-amount Virtual Prepaid Visa card.
+ */
+export function resolveTremendousProduct(
+  products: readonly TremendousCatalogProduct[] | null | undefined,
+  merchantOrSku: string | null | undefined,
+  amountUsd: number,
+): TremendousProductChoice {
+  const brand = findVoucherBrand(merchantOrSku);
+  if (brand) {
+    const match = (products ?? []).find((p) => {
+      const haystack = `${p.name ?? ''} ${p.category ?? ''}`.toLowerCase();
+      return brand.productTerms.some((t) => haystack.includes(t)) && supportsAmount(p, amountUsd);
+    });
+    if (match) {
+      const sku = VOUCHER_CATALOG.find((v) => v.brand === brand.brand && v.priceCents === Math.round(amountUsd * 100))?.sku ?? null;
+      return { rail: 'voucher', brand: brand.brand, productId: match.id, sku };
+    }
+  }
+  return { rail: 'virtual_card', brand: VIRTUAL_VISA_BRAND, productId: VIRTUAL_VISA_PRODUCT_ID, sku: null };
+}

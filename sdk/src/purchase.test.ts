@@ -30,6 +30,7 @@ function setup() {
       function: 'pay(bytes32,uint256,uint256,bytes)',
     },
     card: null,
+    voucher: null,
     tx: { pay: null, settle: null, refund: null },
     error: null,
     decision: null,

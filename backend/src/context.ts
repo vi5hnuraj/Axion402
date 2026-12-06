@@ -8,6 +8,8 @@ import type { Issuer } from './issuer/types';
 import { OrderService, type HoldWriter } from './orders';
 import { UniswapClient } from './uniswap';
 import { EnsHoldWriter } from './hold';
+import { createVoucherProvider } from './vouchers';
+import type { VoucherProvider } from './vouchers/types';
 import { hardhat, sepolia } from 'viem/chains';
 import { shareContext } from '#axion-db';
 
@@ -17,6 +19,7 @@ export interface AppContext {
   ens: EnsReader;
   chain: Chain | null;
   issuer: Issuer;
+  vouchers: VoucherProvider;
   orders: OrderService;
   service: string;
   holdWriter: HoldWriter | null;
@@ -29,6 +32,7 @@ export interface ContextOverrides {
   ens?: EnsReader;
   chain?: Chain | null;
   issuer?: Issuer;
+  vouchers?: VoucherProvider;
   holdWriter?: HoldWriter | null;
   uniswap?: UniswapClient | null;
   now?: () => number;
@@ -53,6 +57,7 @@ export async function buildContext(cfg: Config, over: ContextOverrides = {}): Pr
           })
         : null;
   const issuer = over.issuer ?? createIssuer(cfg, db);
+  const vouchers = over.vouchers ?? createVoucherProvider(cfg);
   const holdWriter =
     over.holdWriter !== undefined
       ? over.holdWriter
@@ -68,6 +73,7 @@ export async function buildContext(cfg: Config, over: ContextOverrides = {}): Pr
     ens,
     chain,
     issuer,
+    vouchers,
     service: cfg.SERVICE_ENS_NAME,
     holdWriter,
     holdAfterRefusals: cfg.HOLD_ENABLED && holdWriter ? HOLD_AFTER_REFUSALS : 0,
@@ -79,7 +85,7 @@ export async function buildContext(cfg: Config, over: ContextOverrides = {}): Pr
       : cfg.UNISWAP_API_KEY
         ? new UniswapClient({ apiKey: cfg.UNISWAP_API_KEY, baseUrl: cfg.UNISWAP_API_URL, chainId: cfg.CHAIN_ID, usdc: cfg.USDC_ADDRESS })
         : null;
-  return { cfg, db, ens, chain, issuer, orders, service: cfg.SERVICE_ENS_NAME, holdWriter, uniswap, now: over.now ?? Date.now };
+  return { cfg, db, ens, chain, issuer, vouchers, orders, service: cfg.SERVICE_ENS_NAME, holdWriter, uniswap, now: over.now ?? Date.now };
 }
 
 let cached: Promise<AppContext> | null = null;
