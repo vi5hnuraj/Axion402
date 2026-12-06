@@ -11,10 +11,10 @@ Voiceover
 An AI agent has a quote and enough money to pay it. Can its owner still stop the purchase? I’m going to let this agent buy a fifty-cent sticker pack, then lower its spending cap while a second quote is open. Watch what happens to the payment.
 
 00:18–00:43  THE RULES
-Shot: Open shopper.axion402.eth on the agent page. Highlight the agent wallet and card cap. Briefly show axion402.eth and the service URL and escrow records.
+Shot: Open shopper.axion402.eth on the agent page. Highlight the wallet, card cap, and allowed merchant host. Briefly show axion402.eth and the service URL and escrow records.
 
 Voiceover
-This is shopper dot axion four-oh-two dot eth. Its ENS address identifies which wallet can sign requests. The owner sets how much that agent can spend per card and per day. The SDK also looks up the service URL and escrow address in ENS. Here’s the starting cap.
+This is shopper dot axion four-oh-two dot eth. The name identifies the wallet that can sign requests. The owner sets a spending cap and chooses which checkout hosts the agent can order for. ENS also tells the agent where to find the service and the escrow contract.
 
 00:43–01:16  THE APPROVED PURCHASE
 Shot: Show the first signed order, the fifty-cent quote, and the Sepolia payment link. Cut past confirmation waits. Match the order on the agent page to the approved sticker-pack receipt in the demo shop. Keep the Sepolia and test-card labels visible.
