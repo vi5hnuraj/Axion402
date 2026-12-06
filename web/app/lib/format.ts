@@ -26,14 +26,14 @@ export function timeAgo(ms: number, now = Date.now()): string {
 
 /** A readable name for the card issuer adapter the server runs. */
 export function issuerLabel(name: string | null): string {
-  if (name === 'lithic-sandbox') return 'the Lithic sandbox';
+  if (name === 'lithic-sandbox') return 'the archived sandbox card issuer';
   if (name === 'test') return 'the built-in simulated issuer';
   return name ?? 'the card issuer';
 }
 
 /** The issuer's name on its own, for labels and lists. */
 export function issuerName(name: string | null): string {
-  if (name === 'lithic-sandbox') return 'Lithic sandbox';
+  if (name === 'lithic-sandbox') return 'Archived sandbox card issuer';
   if (name === 'test') return 'Simulated issuer';
   return name ?? 'Card issuer';
 }

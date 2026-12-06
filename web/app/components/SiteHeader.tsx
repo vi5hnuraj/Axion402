@@ -5,14 +5,20 @@ import { getCurrentUser } from '@/app/lib/session';
 
 export default async function SiteHeader() {
   const user = await getCurrentUser();
+  const tremendous = process.env.VOUCHER_PROVIDER === 'tremendous';
   return (
     <header className="sticky top-0 z-40 border-b border-[var(--line)] bg-[var(--bg)]/80 backdrop-blur">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 gap-y-2 px-6 py-3.5">
-        <Link href="/" className="leading-none no-underline">
-          <span className="block text-xl font-semibold tracking-tight">
-            Axion<span className="text-brand">402</span>
+        <Link href="/" className="flex items-center gap-2.5 leading-none no-underline">
+          <img src="/axion402-mark.png" width={36} height={36} alt="" className="rounded-lg" />
+          <span>
+            <span className="block text-xl font-semibold tracking-tight">
+              Axion<span className="text-brand">402</span>
+            </span>
+            <span className="mt-1 block font-mono text-[0.65rem] text-[var(--muted)]">
+              {tremendous ? 'Cards and rewards for agents.' : 'Cards for agents.'}
+            </span>
           </span>
-          <span className="mt-1 block font-mono text-[0.65rem] text-[var(--muted)]">Cards for agents.</span>
         </Link>
         <nav className="order-3 flex w-full items-center gap-6 text-sm text-zinc-300 md:order-none md:w-auto md:flex-1">
           <Link href="/#how" className="hover:text-[var(--fg)]">How it works</Link>
@@ -21,7 +27,7 @@ export default async function SiteHeader() {
         </nav>
         <div className="ml-auto flex items-center gap-3 md:ml-0">
           <span className="rounded-full border border-amber-700/60 bg-amber-950/40 px-3 py-1 text-xs text-amber-200">
-            <span className="hidden lg:inline">Sepolia testnet · sandbox only</span>
+            <span className="hidden lg:inline">{tremendous ? 'Sepolia testnet · Tremendous sandbox' : 'Sepolia testnet · sandbox only'}</span>
             <span className="lg:hidden">Testnet</span>
           </span>
           {user ? (

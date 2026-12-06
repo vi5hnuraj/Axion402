@@ -4,7 +4,7 @@ Axion402 gives an AI agent a way to fund a Web2 checkout with crypto. A direct c
 
 ## ENS prize demo
 
-The **3:06 narrated demo** opens on an illustrative $12 checkout, then shows the direct-card test, the Tremendous reward flow, and the ENS-triggered refund. [ETHGlobal showcase and video](https://ethglobal.com/showcase/axion402-dv52t) · [Live demo website](https://axion402.ajnasnb.workers.dev/) · [Public activity from the filmed run](https://axion402-tremendous.ajnasnb.workers.dev/agents/shopper.axion402.eth) · [Timestamped transcript](demo/tremendous-walkthrough/TRANSCRIPT.md) · [Recording script and shot list](demo/tremendous-walkthrough/RECORDING-V2.md)
+The **3:06 narrated demo** opens on an illustrative $12 checkout, then shows the direct-card test, the Tremendous reward flow, and the ENS-triggered refund. [ETHGlobal showcase and video](https://ethglobal.com/showcase/axion402-dv52t) · [Live Tremendous demo](https://axion402-tremendous.ajnasnb.workers.dev/) · [Public activity from the filmed run](https://axion402-tremendous.ajnasnb.workers.dev/agents/shopper.axion402.eth) · [Timestamped transcript](demo/tremendous-walkthrough/TRANSCRIPT.md) · [Recording script and shot list](demo/tremendous-walkthrough/RECORDING-V2.md)
 
 | Demo step | Verified result |
 | --- | --- |

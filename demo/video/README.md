@@ -10,6 +10,6 @@ From the repository root, with Node 22+ and FFmpeg installed:
 npm exec --yes --package=hyperframes@0.10.15 -- hyperframes preview demo/video
 ```
 
-`index.html` holds the composition, and `film.css` sets its type and layout. The filmed checkout uses the sandbox card ending `9918`. Run `npm run demo:verify -- --rehearsal` to verify the swaps, payments, cap updates, and refund without credentials. [Rehearsal proof manifest](../rehearsal-proof.json) · [Public agent dashboard](https://axion402-lithic.ajnasnb.workers.dev/agents/rehearsal.axion402.eth) · [Demo shop](https://axion402-lithic.ajnasnb.workers.dev/demo-store)
+`index.html` holds the archived composition, and `film.css` sets its type and layout. The filmed checkout uses the sandbox card ending `9918`. Run `npm run demo:verify -- --rehearsal` to verify the swaps, payments, cap updates, and refund without credentials. [Rehearsal proof manifest](../rehearsal-proof.json) · [Current Tremendous demo](https://axion402-tremendous.ajnasnb.workers.dev/) · [ETHGlobal video](https://ethglobal.com/showcase/axion402-dv52t)
 
 The composition uses Space Grotesk under the [SIL Open Font License](assets/space-grotesk-LICENSE.txt) and GSAP 3.15.0 under the [GreenSock Standard License](https://gsap.com/standard-license/).

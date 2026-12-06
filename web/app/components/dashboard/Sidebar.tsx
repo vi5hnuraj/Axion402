@@ -49,7 +49,7 @@ export interface SidebarProps {
 function Wordmark() {
   return (
     <Link href="/" className="flex items-center gap-2.5 no-underline">
-      <span className="grid h-7 w-7 place-items-center rounded-md border border-[#7c5ce8]/35 bg-[#7c5ce8]/10 font-mono text-[11px] font-bold text-[#6a49d8]">A</span>
+      <img src="/axion402-mark.png" width={28} height={28} alt="" className="rounded-md" />
       <span className="text-[15px] font-semibold tracking-tight text-[#1b1535]">
         Axion<span className="text-[#6a49d8]">402</span>
       </span>

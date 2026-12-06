@@ -4,7 +4,8 @@ import { Metadata } from 'next';
 export const metadata: Metadata = {
   title: { default: 'Axion402: spending controls for AI agents', template: '%s · Axion402' },
   description:
-    'Fund a test-card purchase with crypto and set the agent’s spending limits in ENS.',
+    'Fund test-card checkout or Tremendous sandbox rewards with Sepolia USDC under ENS spending rules.',
+  icons: { icon: '/axion402-mark.png' },
 };
 
 export default function RootLayout({
