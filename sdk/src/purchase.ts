@@ -1,4 +1,5 @@
-import { centsToUsdcUnits, ESCROW_STATE, isTerminal, parseUsd, type OrderView } from '@axion402/core';
+import { centsToUsdcUnits, ESCROW_STATE, formatUsdcUnits, isTerminal, parseUsd, type OrderView } from '@axion402/core';
+import type { Hex } from 'viem';
 import type { AxionClient } from './client';
 import type { Payer } from './chain';
 import type { PurchaseRecord, PurchaseStore } from './store';
@@ -19,7 +20,7 @@ export interface PurchaseDeps {
   payer: Payer;
   store: PurchaseStore;
   /** Buys the missing USDC (in base units) when the wallet is short. Without it, a short wallet stops the purchase. */
-  swap?: (unitsNeeded: bigint) => Promise<`0x${string}`>;
+  swap?: (unitsNeeded: bigint, onBroadcast: (hash: Hex) => void) => Promise<Hex>;
   log?: (msg: string) => void;
   pollMs?: number;
   timeoutMs?: number;
@@ -121,12 +122,29 @@ async function payNow(order: OrderView, units: bigint, record: PurchaseRecord, d
   if (!p) throw new Error('Order has no payment instructions');
   await d.payer.checkQuote(p, units);
 
-  const balance = await d.payer.usdcBalance();
+  let balance = await d.payer.usdcBalance();
+  if (balance < units && record.swap_tx) {
+    const status = await d.payer.txStatus(record.swap_tx);
+    if (status === 'unknown') throw new Error(`Uniswap funding status is unknown for ${record.swap_tx}; resume with key ${record.key}`);
+    if (status === 'pending') {
+      log(`waiting for existing Uniswap funding: ${record.swap_tx}`);
+      await d.payer.waitFor(record.swap_tx);
+    }
+    if (status !== 'reverted') {
+      balance = await d.payer.usdcBalance();
+      if (balance < units) throw new Error(`Uniswap funding ${record.swap_tx} confirmed, but the wallet still needs USDC`);
+    }
+  }
   if (balance < units) {
     if (!d.swap) throw new Error(`Wallet holds ${balance} USDC units, needs ${units}. Add USDC or ETH to swap.`);
-    log(`swapping ETH for ${units - balance} USDC units through Uniswap`);
-    record.swap_tx = await d.swap(units - balance);
+    const shortfall = units - balance;
+    log(`funding the ${formatUsdcUnits(shortfall)} USDC shortfall through Uniswap`);
+    record.swap_tx = await d.swap(shortfall, (hash) => {
+      record.swap_tx = hash;
+      d.store.save(record);
+    });
     d.store.save(record);
+    if ((await d.payer.usdcBalance()) < units) throw new Error(`Uniswap funding ${record.swap_tx} confirmed, but the wallet still needs USDC`);
   }
   if ((await d.payer.allowance()) < units) {
     log('approving the escrow to take USDC (once)');

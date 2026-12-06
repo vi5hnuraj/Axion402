@@ -43,6 +43,7 @@ export class Payer {
   readonly chainId: number;
   readonly escrow: Address;
   private usdcAddress: Address | null = null;
+  private approvalBlock: bigint | undefined;
 
   constructor(o: PayerOptions) {
     const chain = chainFor(o.chainId, o.rpcUrl);
@@ -87,7 +88,7 @@ export class Payer {
       account: this.account,
     });
     const hash = await this.wallet.writeContract(request);
-    await this.waitFor(hash);
+    this.approvalBlock = (await this.waitForReceipt(hash)).blockNumber;
     return hash;
   }
 
@@ -112,14 +113,26 @@ export class Payer {
 
   /** Sends pay(orderId, amount, expiry, signature). Returns once the transaction is broadcast. */
   async pay(orderId: Hex, p: PaymentInstructions): Promise<Hex> {
+    // Simulate against a numbered block that already includes our confirmed approval.
+    // A load-balanced RPC may otherwise resolve "latest" on a node one block behind.
+    let blockNumber = this.approvalBlock;
+    if (blockNumber !== undefined) {
+      const latest = await this.pub.getBlockNumber();
+      if (latest > blockNumber) blockNumber = latest;
+    }
     const { request } = await this.pub.simulateContract({
       address: this.escrow,
       abi: escrowAbi,
       functionName: 'pay',
       args: [orderId, BigInt(p.amount), BigInt(p.expiry), p.signature],
       account: this.account,
+      blockNumber,
     });
-    return this.wallet.writeContract(request);
+    if (blockNumber === undefined) return this.wallet.writeContract(request);
+
+    // Use that same state for the gas estimate so the wallet never re-estimates at a stale head.
+    const estimate = await this.pub.estimateContractGas({ ...request, blockNumber });
+    return this.wallet.writeContract({ ...request, gas: estimate + estimate / 5n });
   }
 
   /**
@@ -140,8 +153,13 @@ export class Payer {
   }
 
   async waitFor(hash: Hex): Promise<void> {
+    await this.waitForReceipt(hash);
+  }
+
+  private async waitForReceipt(hash: Hex) {
     const receipt = await this.pub.waitForTransactionReceipt({ hash, timeout: 180_000 });
     if (receipt.status !== 'success') throw new Error(`Transaction ${hash} reverted`);
+    return receipt;
   }
 
   /** 'success' | 'reverted' | 'pending' | 'unknown' for a transaction the agent sent earlier. */

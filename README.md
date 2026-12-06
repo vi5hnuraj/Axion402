@@ -36,9 +36,11 @@ Run `npm install` and `npm run demo:verify` to check the fixed transaction recei
 - **No API keys.** The agent signs each request with its wallet. The server looks the name up in ENS and checks the signature against the address there.
 - **The money sits in escrow until the card exists.** The contract accepts only the quoted amount, only from that agent, and only once. If issuance fails, the server can refund the order. The agent can also reclaim funds that are still in escrow after 30 minutes.
 - **The SDK sends card details directly to the shop.** Checkout requires the host named on the order and rejects redirects. A separate MCP tool can reveal test-card details for manual entry.
-- **Pay with ETH.** If the agent is short of USDC, the SDK swaps ETH for the exact amount through the Uniswap API.
+- **Fund the shortfall with ETH.** With the Uniswap integration enabled, the SDK requests an exact-output swap for the USDC missing from the agent’s wallet. The SDK saves the swap hash as soon as it broadcasts and checks the wallet balance before paying escrow. Buy and resume output includes the swap transaction when one was sent.
 
 > **Test cards only.** Cards come from a simulated issuer or from the Lithic sandbox. They are labelled as test cards everywhere and cannot be spent at real merchants. The issuer sits behind an adapter (`backend/src/issuer/`), which is where a real card program would plug in.
+
+The voucher catalog is a preview. Voucher orders stay unavailable until a supplier can confirm the product, price, delivery, and redemption terms.
 
 ## How an order works
 
@@ -248,7 +250,15 @@ The [recording script](demo/voiceover.txt) follows the Sepolia flow.
 - `sdk/src/ens.ts` finds the API and the escrow through the service's own name.
 - ENSv2 specifics: the demo uses a registered subname and a Permissioned Resolver. It stores records by namehash and supports a role scoped to the `axion.hold` text record (`backend/src/hold.ts`, `gates/ens-role.ts`). The owner keeps control of the spending caps and pause status.
 
-**Uniswap.** The Trading API does a real job in the payment path. When the agent is short of USDC, `backend/src/uniswap.ts` asks `/quote` for an `EXACT_OUTPUT` of exactly the order amount, paid in native ETH, then `/swap` for the transaction. The agent signs it itself after `sdk/src/swap.ts` checks the router allowlist and value limits. `sdk/src/purchase.ts` wires the swap into checkout. Developer feedback is in [FEEDBACK.md](FEEDBACK.md).
+**Uniswap.** `backend/src/uniswap.ts` uses `/quote` and `/swap` to buy only the missing USDC with native ETH. The backend checks the token and amount, and the SDK checks the chain, router, ETH bound, and resulting USDC balance. The SDK journals the swap hash before waiting on the receipt. A resumed checkout reconciles that same transaction before it can submit another. Escrow refunds return USDC to the original wallet. Any completed ETH swap stays settled. Developer feedback is in [FEEDBACK.md](FEEDBACK.md).
+
+The dedicated `funding.axion402.eth` wallet started with zero USDC. Uniswap delivered exactly 0.50 USDC, then the escrow payment settled and Lithic’s sandbox approved checkout. [Funding agent](https://axion402-lithic.ajnasnb.workers.dev/agents/funding.axion402.eth) · [Swap](https://sepolia.etherscan.io/tx/0x863107306a77f45beaa391b4f14dccb6cafbb0444f30197c45a5cb2001010756) · [Escrow payment](https://sepolia.etherscan.io/tx/0x8def550a5e119ecb56ecb793695d00f2c85f52527f13b3c5d6df740c1395cdf3) · [Settlement](https://sepolia.etherscan.io/tx/0x5a3c526185e4aa52c39e3b16cd714c096d3eb4516fb53e7bedc890355bab12c1)
+
+An additional Uniswap-funded order returned all 0.50 USDC after the owner lowered the ENS cap to $0.01. [Refund-order swap](https://sepolia.etherscan.io/tx/0xeab6e0114bc7b2541ad110d76c5e5cf8016a20edd321f143a67a8601b3072a73) · [ENS cap update](https://sepolia.etherscan.io/tx/0x00166917a2ced58b6845757c35ff0fe55a4bb8fdd81029e2161232fd2bd21bf0) · [Escrow refund](https://sepolia.etherscan.io/tx/0xc47a8a7f1356a06210fdcb7774572105cf6fa26c5e9f4f49d8e8bf5de13601cf)
+
+For a live funding run, set `UNISWAP_API_KEY` on a Sepolia Worker and use a dedicated, authorized ENS agent holding gas ETH and less than 0.50 USDC. `npm run e2e -- --expect-swap --expect-issuer lithic-sandbox --lower-cap` verifies the funding swap, card checkout, and refund after the cap is lowered.
+
+**Third integration candidate.** ParticleCS’s Bloxchain can enforce on-chain spending rules for a governed Sepolia funding account. A useful proof would allow the agent to fund an approved Axion402 order and show a second action rejected by the account’s policy. This needs separate agent and owner roles, a governed account, and successful transaction evidence. [ParticleCS prize criteria](https://ethglobal.com/events/agenticmarkets/prizes/particlecs)
 
 ## Credits
 

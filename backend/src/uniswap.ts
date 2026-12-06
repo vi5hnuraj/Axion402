@@ -1,5 +1,5 @@
 import { AxionError, type SwapPrepareView } from '@axion402/core';
-import { getAddress, type Address, type Hex } from 'viem';
+import { getAddress, isAddress, isAddressEqual, type Address, type Hex } from 'viem';
 
 // Uniswap Trading API: quote an exact USDC amount paid for in native ETH, then build the swap
 // transaction for the agent to sign. Our API key stays on the server; the agent signs and sends.
@@ -30,7 +30,7 @@ export class UniswapClient {
 
   /** Quotes exactly `amountUnits` of USDC for the agent, paid in ETH, and returns the transaction to send. */
   async prepareSwap(swapper: Address, amountUnits: bigint): Promise<SwapPrepareView> {
-    const quote = await this.call<{ routing: string; quote: ClassicQuote }>('/quote', {
+    const { routing, quote } = await this.call<{ routing: string; quote: ClassicQuote }>('/quote', {
       type: 'EXACT_OUTPUT',
       amount: amountUnits.toString(),
       tokenIn: NATIVE_ETH,
@@ -40,15 +40,21 @@ export class UniswapClient {
       swapper,
       routingPreference: 'BEST_PRICE',
     });
-    if (quote.routing !== 'CLASSIC') {
-      throw new AxionError('swap_unavailable', `Uniswap offered ${quote.routing} routing; only classic swaps are supported here`);
+    if (routing !== 'CLASSIC') {
+      throw new AxionError('swap_unavailable', `Uniswap offered ${routing} routing; only classic swaps are supported here`);
+    }
+    if (quote?.output?.amount !== amountUnits.toString() || !isAddress(quote.output.token) || !isAddressEqual(quote.output.token, this.o.usdc)) {
+      throw new AxionError('swap_unavailable', 'Uniswap quote did not match the exact USDC shortfall');
+    }
+    if (!/^[1-9]\d*$/.test(quote.input?.amount ?? '')) {
+      throw new AxionError('swap_unavailable', 'Uniswap quote did not include a positive ETH input');
     }
     const { swap } = await this.call<{ swap: { to: string; data: Hex; value: string; chainId: number; gasLimit?: string } }>(
       '/swap',
-      { quote: quote.quote },
+      { quote },
     );
     if (!swap?.to || !swap.data) throw new AxionError('swap_unavailable', 'Uniswap returned no transaction');
-    const hops = quote.quote.route?.[0]?.length ?? 0;
+    const hops = quote.route?.[0]?.length ?? 0;
     return {
       tx: {
         to: getAddress(swap.to),
@@ -58,9 +64,9 @@ export class UniswapClient {
         gas_limit: swap.gasLimit ?? null,
       },
       quote: {
-        amount_in_wei: quote.quote.input.amount,
-        amount_out_units: quote.quote.output.amount,
-        route: `${quote.routing.toLowerCase()}, ${hops || '?'} hop${hops === 1 ? '' : 's'}`,
+        amount_in_wei: quote.input.amount,
+        amount_out_units: quote.output.amount,
+        route: `${routing.toLowerCase()}, ${hops || '?'} hop${hops === 1 ? '' : 's'}`,
       },
     };
   }

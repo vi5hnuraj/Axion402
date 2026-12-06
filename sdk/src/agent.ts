@@ -1,5 +1,5 @@
 import { AxionError, type OrderView } from '@axion402/core';
-import type { Address } from 'viem';
+import type { Address, Hex } from 'viem';
 import type { PrivateKeyAccount } from 'viem/accounts';
 import { Payer } from './chain';
 import { purchase, type PurchaseInput } from './purchase';
@@ -50,13 +50,13 @@ export async function buy(agent: Agent, input: PurchaseInput, log?: (m: string) 
     store: agent.store,
     log,
     swap: canSwap
-      ? (units) => swapForUsdc(agent.client, agent.payer, units, { maxWei: BigInt(agent.config.max_swap_wei), log })
+      ? (units, onBroadcast) => swapForUsdc(agent.client, agent.payer, units, { maxWei: BigInt(agent.config.max_swap_wei), log, onBroadcast })
       : undefined,
   });
 }
 
 /** A short, model-safe summary of an order: masked card only. */
-export function summarize(order: OrderView, resumeKey?: string) {
+export function summarize(order: OrderView, resumeKey?: string, swapTx?: Hex | null) {
   return {
     order_id: order.order_id,
     phase: order.phase,
@@ -66,6 +66,7 @@ export function summarize(order: OrderView, resumeKey?: string) {
     error: order.error,
     decision: order.decision,
     tx: order.tx,
+    ...(swapTx ? { funding: { provider: 'uniswap', tx: swapTx } } : {}),
     ...(resumeKey ? { resume_key: resumeKey } : {}),
   };
 }

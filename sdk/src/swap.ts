@@ -26,6 +26,8 @@ export interface SwapOptions {
   maxWei: bigint;
   routers?: Address[];
   log?: (m: string) => void;
+  /** Persist the transaction as soon as it is sent, before waiting for confirmation. */
+  onBroadcast?: (hash: Hex) => void;
 }
 
 /** Swaps ETH for exactly `units` of USDC through the Uniswap API and waits for it to land. */
@@ -38,7 +40,8 @@ export async function swapForUsdc(client: AxionClient, payer: Payer, units: bigi
 
   if (tx.chain_id !== payer.chainId) throw new Error(`Swap is for chain ${tx.chain_id}, wallet is on ${payer.chainId}`);
   if (!routers.some((r) => isAddressEqual(r, tx.to))) throw new Error(`Swap goes to ${tx.to}, which is not a known Uniswap router`);
-  if (BigInt(quote.amount_out_units) < units) throw new Error(`Swap returns ${quote.amount_out_units} units, needed ${units}`);
+  if (BigInt(quote.amount_out_units) !== units) throw new Error(`Swap quotes ${quote.amount_out_units} USDC units, needed exactly ${units}`);
+  if (value <= 0n || quoted <= 0n) throw new Error('Uniswap returned an invalid ETH input amount');
   if (value > o.maxWei) throw new Error(`Swap would spend ${value} wei, over the ${o.maxWei} wei limit in config`);
   if (value > quoted + (quoted * MAX_INPUT_OVER_QUOTE_BPS) / 10_000n) {
     throw new Error(`Swap sends ${value} wei, far above the quoted ${quoted}`);
@@ -54,6 +57,7 @@ export async function swapForUsdc(client: AxionClient, payer: Payer, units: bigi
     value,
     ...(tx.gas_limit ? { gas: BigInt(tx.gas_limit) } : {}),
   });
+  o.onBroadcast?.(hash);
   await payer.waitFor(hash);
   o.log?.(`swapped: ${hash}`);
   return hash;

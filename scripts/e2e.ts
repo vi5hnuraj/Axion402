@@ -3,10 +3,11 @@
 //   tsx scripts/e2e.ts --pause    also: owner pauses in ENS (refusal), and pause between quote and payment (refund).
 //   tsx scripts/e2e.ts --lower-cap  also: a paid quote is refunded after the owner lowers the ENS card cap.
 //   tsx scripts/e2e.ts --expect-issuer lithic-sandbox  verify the deployed issuer before payment and at checkout.
+//   tsx scripts/e2e.ts --expect-swap  require the checkout to fund a USDC shortfall through Uniswap.
 //   tsx scripts/e2e.ts --resume-checkout <key>  continue an existing SDK purchase without paying twice.
 //                                 Needs OWNER_PRIVATE_KEY and SEPOLIA_RPC_URL in .env.local.
 import { AxionError, RECORD_KEYS, parseUsd, type PaymentInstructions } from '@axion402/core';
-import { buy, checkout, openAgent } from '@axion402/sdk';
+import { buy, checkout, openAgent, swapForUsdc } from '@axion402/sdk';
 import type { Hex } from 'viem';
 import { arg, has, need, needKey } from './lib/env';
 import { ensClients, setText } from './lib/ens';
@@ -30,7 +31,7 @@ async function retryChainRead<T>(read: () => Promise<T>): Promise<T> {
   }
 }
 
-async function verifyLoweredCap(a: Awaited<ReturnType<typeof openAgent>>, merchant: string) {
+async function verifyLoweredCap(a: Awaited<ReturnType<typeof openAgent>>, merchant: string, expectSwap: boolean) {
   const owner = ensClients(need('SEPOLIA_RPC_URL'), needKey('OWNER_PRIVATE_KEY'));
   const name = a.config.agent!;
   const key = RECORD_KEYS.cardCap;
@@ -40,6 +41,14 @@ async function verifyLoweredCap(a: Awaited<ReturnType<typeof openAgent>>, mercha
   }
 
   const amount = 500_000n;
+  const balance = await a.payer.usdcBalance();
+  if (balance < amount && expectSwap) {
+    const swap = await swapForUsdc(a.client, a.payer, amount - balance, {
+      maxWei: BigInt(a.config.max_swap_wei),
+      onBroadcast: (hash) => console.log(`      refund-order funding ${tx(hash)}`),
+    });
+    check('Uniswap funded the refund order', (await a.payer.txStatus(swap)) === 'success', tx(swap));
+  }
   if ((await a.payer.allowance()) < amount) await a.payer.approveEscrow();
   const balanceBefore = await a.payer.usdcBalance();
   const { order } = await a.client.createOrder({ amount_usd: '0.50', product: 'card', merchant, sku: 'sticker-pack' }, crypto.randomUUID());
@@ -76,24 +85,36 @@ async function main() {
   const merchant = new URL(a.apiUrl).host;
   const checkoutUrl = new URL('/api/shop/checkout', a.apiUrl).toString();
   const expectedIssuer = arg('--expect-issuer');
-  if (expectedIssuer) {
+  const expectSwap = has('--expect-swap');
+  const resumeKey = arg('--resume-checkout');
+  if (expectedIssuer || expectSwap) {
     const response = await fetch(new URL('/v1/health', a.apiUrl), { signal: AbortSignal.timeout(15_000) });
-    const health = (await response.json()) as { issuer?: string };
-    if (!response.ok || health.issuer !== expectedIssuer) {
+    const health = (await response.json()) as { issuer?: string; swap?: boolean };
+    if (!response.ok) throw new Error(`Worker health returned HTTP ${response.status}`);
+    if (expectedIssuer && health.issuer !== expectedIssuer) {
       throw new Error(`Expected ${expectedIssuer} on the Worker; received ${health.issuer ?? `HTTP ${response.status}`}`);
     }
-    check('Worker is configured for the expected issuer', true, expectedIssuer);
+    if (expectSwap && !health.swap) throw new Error('Uniswap is disabled on the Worker');
+    if (expectedIssuer) check('Worker is configured for the expected issuer', true, expectedIssuer);
+  }
+  if (expectSwap && resumeKey && !a.store.load(resumeKey)?.swap_tx) {
+    throw new Error('The saved checkout has no Uniswap funding to verify');
+  }
+  if (expectSwap && !resumeKey && (await a.payer.usdcBalance()) >= 500_000n) {
+    throw new Error('Use a dedicated funded Sepolia agent that holds less than 0.50 USDC to exercise Uniswap');
   }
   const budget = await retryChainRead(() => a.client.budget());
   console.log(`agent ${a.config.agent} (${a.account.address}) via ${a.apiUrl}; caps ${budget.card_cap_usd}/${budget.daily_cap_usd}, block ${budget.block_number}\n`);
 
   // 1. Approved order for the $0.50 sticker pack, paid and checked out.
   const t0 = Date.now();
-  const resumeKey = arg('--resume-checkout');
-  const { order } = resumeKey
+  const { order, record } = resumeKey
     ? await retryChainRead(() => buy(a, { resumeKey }, log))
     : await buy(a, { amountUsd: '0.50', merchant, sku: 'sticker-pack' }, log);
   check('order reaches ready', order.phase === 'ready', `${((Date.now() - t0) / 1000).toFixed(0)}s`);
+  if (expectSwap) {
+    check('Uniswap funded the USDC shortfall', Boolean(record.swap_tx && (await a.payer.txStatus(record.swap_tx)) === 'success'), tx(record.swap_tx));
+  }
   console.log(`      checkout order ${order.order_id}\n      pay ${tx(order.tx.pay)}\n      settle ${tx(order.tx.settle)}`);
   const first = await retryChainRead(() => checkout(a.client, { orderId: order.order_id, checkoutUrl, sku: 'sticker-pack' }));
   check('checkout approved', first.approved, first.reason);
@@ -140,7 +161,7 @@ async function main() {
     }
   }
 
-  if (has('--lower-cap')) await verifyLoweredCap(a, merchant);
+  if (has('--lower-cap')) await verifyLoweredCap(a, merchant, expectSwap);
 
   const failed = results.filter((r) => !r.ok).length;
   console.log(`\n${results.length - failed}/${results.length} checks passed`);

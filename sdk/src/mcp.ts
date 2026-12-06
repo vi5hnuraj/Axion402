@@ -60,7 +60,7 @@ export async function startMcp(opts: { home?: string } = {}): Promise<void> {
           { amountUsd: a.amount_usd, merchant: a.merchant, sku: a.sku, note: a.note, resumeKey: a.resume_key },
           log,
         );
-        return text(summarize(order, record.key));
+        return text(summarize(order, record.key, record.swap_tx));
       } catch (e) {
         return failure(e);
       }

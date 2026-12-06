@@ -156,7 +156,7 @@ Next:
       if (!amount) throw new Error('Usage: axion buy <usd> --merchant <host>');
       const a = await openAgent();
       const { order, record } = await buy(a, { amountUsd: amount, merchant: values.merchant, sku: values.sku, note: values.note }, log);
-      out(summarize(order, record.key));
+      out(summarize(order, record.key, record.swap_tx));
       return;
     }
 
@@ -168,7 +168,7 @@ Next:
         return;
       }
       const { order, record } = await buy(a, { resumeKey: key }, log);
-      out(summarize(order, record.key));
+      out(summarize(order, record.key, record.swap_tx));
       return;
     }
 

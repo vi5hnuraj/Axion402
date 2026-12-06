@@ -52,4 +52,16 @@ describe('UniswapClient', () => {
     expect(err.code).toBe('swap_unavailable');
     expect(err.message).toMatch(/NoRouteFoundError/);
   });
+
+  it.each([
+    { amount: '11999999', token: SEPOLIA_USDC },
+    { amount: '12000001', token: SEPOLIA_USDC },
+    { amount: '12000000', token: ROUTER },
+  ])('refuses a quote for the wrong token or amount before requesting calldata', async (output) => {
+    const { f, calls } = mockFetch({
+      '/quote': { status: 200, body: { routing: 'CLASSIC', quote: { input: { amount: '4000000000000000' }, output } } },
+    });
+    await expect(client(f).prepareSwap(SWAPPER, 12_000_000n)).rejects.toMatchObject({ code: 'swap_unavailable' });
+    expect(calls).toHaveLength(1);
+  });
 });
