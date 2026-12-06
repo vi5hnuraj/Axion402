@@ -1,0 +1,55 @@
+.mast { font-size: 28px; }
+.green { color: var(--green); }
+.hero-copy { position: absolute; left: 0; top: 84px; width: 1240px; }
+.hero-copy h1 { font-size: 116px; }
+.hero-badge { position: absolute; top: 116px; right: 18px; width: 405px; padding: 34px; border: 1px solid #9778b4; border-radius: 30px; background: #2c203d; }
+.hero-badge > span { display: block; font-size: 28px; font-weight: 700; }
+.hero-badge > span:first-of-type { color: var(--accent); letter-spacing: .075em; }
+.hero-badge > span:last-of-type { padding-top: 20px; border-top: 1px solid var(--line); }
+.hero-badge strong { display: block; margin: 12px 0 18px; font-size: 121px; line-height: 1; letter-spacing: -.075em; }
+.walk-track { width: 1670px; margin-left: 25px; }
+#open .walk-track { position: absolute; bottom: 90px; }
+.onboarding-inner { height: 540px; background: #f4f0fb; }
+.onboarding-frame img { position: absolute; inset: 0; height: auto; object-fit: contain; object-position: center top; }
+#onboarding-agents { min-height: 100%; object-fit: contain; background: #f4f1f8; }
+.new-agent-focus { top: 4.35%; height: 8.6%; }
+.setup-split h2 { font-size: 96px; }
+#stack h2 { margin-bottom: 28px; }
+.policy div { height: 245px; overflow: hidden; background: #f8f5fc; }
+.policy img { height: 100%; object-fit: contain; }
+.stack-rail { display: grid; grid-template-columns: 1fr 1.23fr 1.03fr 1.14fr; gap: 14px; margin-top: 32px; }
+.stack-rail article { display: grid; align-content: center; gap: 12px; min-height: 154px; padding: 21px 26px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+.stack-rail b { color: var(--accent); font-size: 47px; letter-spacing: -.06em; }
+.stack-rail span { font-size: 27px; color: var(--muted); }
+.full-receipt .receipt-image { height: 201px; overflow: hidden; }
+.full-receipt .receipt-image img { object-fit: contain; }
+.tx { padding: 20px 9px; }
+#pay-a .aside, #pay-b .aside, #cap .aside, #refund .aside { margin-top: 24px; }
+.privacy-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 56px; }
+.privacy-grid article { display: grid; gap: 38px; min-height: 248px; padding: 40px; border-radius: 29px; border: 1px solid #7c6393; background: #2c213c; }
+.privacy-grid span { color: var(--accent); font-size: 28px; letter-spacing: .08em; }
+.privacy-grid b { font-size: 58px; line-height: 1; letter-spacing: -.045em; }
+.provider-test { margin-top: 35px; padding: 26px 0; border-top: 1px solid var(--line); font-size: 34px; display: flex; gap: 28px; align-items: baseline; }
+.provider-test span { color: var(--muted); font-size: 28px; }
+.cap-flow { display: grid; grid-template-columns: 1fr 130px 1fr; gap: 20px; align-items: center; margin: 42px 0 32px; }
+.cap-flow article { padding: 34px 42px; border-radius: 30px; border: 1px solid var(--line); background: #2c213c; }
+.cap-flow article span { color: var(--accent); font-size: 29px; letter-spacing: .075em; }
+.cap-flow article b { display: block; margin: 6px 0; font-size: 104px; line-height: 1; letter-spacing: -.075em; }
+.cap-flow article p { color: var(--muted); font-size: 30px; }
+.cap-flow .new-cap { border-color: #a78bc9; color: var(--accent); }
+.cap-arrow { text-align: center; font-size: 91px; color: var(--accent); }
+#refund .proof-head { margin-bottom: 25px; }
+#refund h2 { font-size: 100px; }
+.refund-flow { margin-bottom: 24px; }
+.refund-flow .track-labels { margin-top: 15px; }
+.refund-proof .receipt-image { height: 155px; }
+#refund .tx { padding: 14px 9px; }
+#refund .aside { margin-top: 18px; }
+.finish-copy { margin-top: 35px; }
+.finish-copy h2 { font-size: 128px; }
+.finish-results { display: grid; grid-template-columns: repeat(3, 1fr); gap: 21px; margin-top: 42px; }
+.finish-results > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 30px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); }
+.finish-results strong { font-size: 53px; line-height: 1; letter-spacing: -.06em; }
+.finish-results span { color: var(--green); font-size: 34px; }
+.finish-results > div:last-child span { color: var(--accent); }
+#end .url { margin-top: 31px; }
