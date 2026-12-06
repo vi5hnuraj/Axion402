@@ -49,31 +49,39 @@ export class ViemEnsReader implements EnsReader {
   async readAgent(rawName: string): Promise<AgentSnapshot> {
     const name = normalizeName(rawName);
     const parent = parentName(name);
-    try {
-      const blockNumber = await this.client.getBlockNumber();
-      const at = { blockNumber };
-      const readRecords = (n: string) =>
-        Promise.all(FIELDS.map((f) => this.client.getEnsText({ name: n, key: RECORD_KEYS[f], ...at })));
-      const [address, own, parentTexts] = await Promise.all([
-        this.client.getEnsAddress({ name, ...at }),
-        readRecords(name),
-        parent ? readRecords(parent) : Promise.resolve(null),
-      ]);
-      const toRecords = (texts: (string | null)[]): RawRecords =>
-        Object.fromEntries(FIELDS.map((f, i) => [f, texts[i] ?? null])) as RawRecords;
-      return {
-        name,
-        address: address ?? null,
-        records: toRecords(own),
-        parent: parentTexts ? toRecords(parentTexts) : null,
-        parentName: parent,
-        blockNumber,
-      };
-    } catch (e) {
-      throw new AxionError('ens_unavailable', `Could not read ENS records for ${name}`, {
-        details: { cause: e instanceof Error ? e.message.slice(0, 200) : String(e) },
-      });
+    let cause: unknown;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const blockNumber = await this.client.getBlockNumber({ cacheTime: 0 });
+        const readRecords = (n: string) =>
+          Promise.all(FIELDS.map((f) => this.client.getEnsText({ name: n, key: RECORD_KEYS[f], blockNumber })));
+        const [address, own, parentTexts] = await Promise.all([
+          this.client.getEnsAddress({ name, blockNumber }),
+          readRecords(name),
+          parent ? readRecords(parent) : Promise.resolve(null),
+        ]);
+        const toRecords = (texts: (string | null)[]): RawRecords =>
+          Object.fromEntries(FIELDS.map((f, i) => [f, texts[i] ?? null])) as RawRecords;
+        return {
+          name,
+          address: address ?? null,
+          records: toRecords(own),
+          parent: parentTexts ? toRecords(parentTexts) : null,
+          parentName: parent,
+          blockNumber,
+        };
+      } catch (error) {
+        cause = error;
+        // An RPC replica can briefly lack a block another replica just reported.
+        // Retry the whole snapshot so authorization always uses one fresh block.
+        if (attempt === 2 || !(error instanceof Error) ||
+            !/requested resource not found|block not found|header not found/i.test(error.message)) break;
+        await new Promise((resolve) => setTimeout(resolve, 350 * (attempt + 1)));
+      }
     }
+    throw new AxionError('ens_unavailable', `Could not read ENS records for ${name}`, {
+      details: { cause: cause instanceof Error ? cause.message.slice(0, 200) : String(cause) },
+    });
   }
 
   async readText(rawName: string, key: string): Promise<string | null> {
